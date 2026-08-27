@@ -9,6 +9,7 @@ import {
   Gift,
   Phone,
   TrendingUp,
+  FileBarChart,
 } from 'lucide-react';
 import { Icon, IconName } from '@/components/ui/Icon';
 import { useAuth } from '@/hooks/useAuth';
@@ -20,6 +21,7 @@ import {
   apoyosApi,
   llamadasApi,
   mapaApi,
+  analisisEjecutivoApi,
 } from '@/lib/api';
 
 interface DashboardStats {
@@ -44,6 +46,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats>(emptyStats);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [generandoAnalisis, setGenerandoAnalisis] = useState(false);
   const { user, loading: authLoading } = useAuth();
 
   const tenant = user?.tenant;
@@ -54,6 +57,44 @@ export default function DashboardPage() {
     .slice(0, 2)
     .join('')
     .toUpperCase();
+
+  const puedeVerAnalisis = user && puedeAcceder(user.permisos, 'historico_electoral', user.rol);
+
+  const generarAnalisis = async () => {
+    if (generandoAnalisis) return;
+    try {
+      setGenerandoAnalisis(true);
+      setError('');
+      const { data } = await analisisEjecutivoApi.generarHistoricoPdf();
+      const blob = new Blob([data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `analisis-ejecutivo-${tenant?.slug || tenant?.id || 'proyecto'}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err: any) {
+      let msg = 'No se pudo generar el análisis ejecutivo.';
+      if (err.response?.data instanceof Blob) {
+        const text = await err.response.data.text();
+        try {
+          const parsed = JSON.parse(text);
+          msg = parsed.message || msg;
+        } catch {
+          msg = text || msg;
+        }
+      } else if (err.response?.data?.message) {
+        msg = err.response.data.message;
+      } else if (err.message) {
+        msg = err.message;
+      }
+      setError(msg);
+    } finally {
+      setGenerandoAnalisis(false);
+    }
+  };
 
   useEffect(() => {
     // No cargar datos hasta que la sesión esté lista y haya un usuario
@@ -220,13 +261,25 @@ export default function DashboardPage() {
           icon={MapPin}
           color="cyan"
         />
-        <StatCard
-          title="Tendencia"
-          value="—"
-          change="Próximamente"
-          icon={TrendingUp}
-          color="emerald"
-        />
+        <button
+          onClick={generarAnalisis}
+          disabled={generandoAnalisis || !puedeVerAnalisis}
+          className="card group flex flex-col items-start justify-between p-6 text-left transition-shadow hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <div className="flex w-full items-start justify-between">
+            <div>
+              <p className="mb-1 text-sm text-gray-500">{generandoAnalisis ? 'Generando...' : 'Análisis Ejecutivo'}</p>
+              <p className="text-2xl font-bold text-gray-800">{generandoAnalisis ? '—' : 'PDF'}</p>
+              <p className="mt-1 text-sm text-gray-500">{generandoAnalisis ? 'Descargando análisis...' : 'Histórico electoral'}</p>
+            </div>
+            <div className="rounded-lg bg-emerald-50 p-3 text-emerald-600 group-hover:bg-emerald-100">
+              <FileBarChart className="h-6 w-6" />
+            </div>
+          </div>
+          {!puedeVerAnalisis && (
+            <p className="mt-3 text-xs text-amber-600">Requiere acceso a Histórico Electoral.</p>
+          )}
+        </button>
       </div>
 
       {/* Activity Sections */}

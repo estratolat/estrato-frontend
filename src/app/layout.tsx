@@ -30,9 +30,9 @@ const alacrity = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'ESTRATO - Cuartel Digital para Campañas Políticas',
+  title: 'ESTRATO — Agencia de Comunicación Política e Inteligencia Electoral',
   description:
-    'Mapa territorial, histórico electoral, CRM, app de brigada y control de campaña en una sola plataforma para México.',
+    'Diagnóstico territorial, narrativa que convence y operación de campo que mueve votos. Descarga radiografías electorales y solicita tu estrategia.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
@@ -48,23 +48,23 @@ export const metadata: Metadata = {
     locale: 'es_MX',
     url: 'https://estrato.lat',
     siteName: 'ESTRATO',
-    title: 'ESTRATO - Cuartel Digital para Campañas Políticas',
+    title: 'ESTRATO — Agencia de Comunicación Política e Inteligencia Electoral',
     description:
-      'Mapa territorial, histórico electoral, CRM, app de brigada y control de campaña en una sola plataforma para México.',
+      'Diagnóstico territorial, narrativa que convence y operación de campo que mueve votos. Descarga radiografías electorales y solicita tu estrategia.',
     images: [
       {
         url: 'https://estrato.lat/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'ESTRATO - Cuartel Digital para Campañas Políticas',
+        alt: 'ESTRATO — Agencia de Comunicación Política e Inteligencia Electoral',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ESTRATO - Cuartel Digital para Campañas Políticas',
+    title: 'ESTRATO — Agencia de Comunicación Política e Inteligencia Electoral',
     description:
-      'Mapa territorial, histórico electoral, CRM, app de brigada y control de campaña en una sola plataforma para México.',
+      'Diagnóstico territorial, narrativa que convence y operación de campo que mueve votos. Descarga radiografías electorales y solicita tu estrategia.',
     images: ['https://estrato.lat/og-image.png'],
   },
 };

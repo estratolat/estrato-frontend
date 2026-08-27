@@ -54,7 +54,7 @@ ${mensaje}
       `.trim(),
       html: `
         <div style="font-family: Arial, sans-serif; color: #111;">
-          <h2 style="color: #d73216;">Nuevo mensaje desde estrato.com.mx</h2>
+          <h2 style="color: #d73216;">Nuevo mensaje desde estrato.lat</h2>
           <p><strong>Nombre:</strong> ${escapeHtml(nombre)}</p>
           <p><strong>Correo:</strong> ${escapeHtml(email)}</p>
           <p><strong>Teléfono:</strong> ${escapeHtml(telefono || 'No proporcionado')}</p>

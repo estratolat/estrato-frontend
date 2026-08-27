@@ -396,6 +396,12 @@ export const opositoresApi = {
   delete: (id: string) => api.delete(`/opositores/${id}`),
 };
 
+// === API de Análisis Ejecutivo ===
+export const analisisEjecutivoApi = {
+  generarHistoricoPdf: () =>
+    api.get('/analisis-ejecutivo/historico/pdf', { responseType: 'blob' }),
+};
+
 // === API de Data México ===
 export const dataApi = {
   getIndicadores: (filters?: { categoria?: string; periodo?: string; subcategoria?: string }) =>

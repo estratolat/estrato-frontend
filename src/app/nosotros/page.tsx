@@ -96,7 +96,8 @@ export default function NosotrosPage() {
           </Link>
 
           <div className="hidden items-center gap-8 text-sm font-medium text-white/70 md:flex">
-            <Link href="/#funciones" className="transition hover:text-white">Soluciones</Link>
+            <Link href="/#servicios" className="transition hover:text-white">Servicios</Link>
+            <Link href="/radiografias" className="transition hover:text-white">Radiografías</Link>
             <Link href="/nosotros" className="text-white transition">Nosotros</Link>
             <Link href="/libros" className="transition hover:text-white">Libros</Link>
             <Link href="/contacto" className="transition hover:text-white">Contacto</Link>
@@ -200,10 +201,10 @@ export default function NosotrosPage() {
           </h2>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
-              href="/landing/demo-prueba-1781944606058"
+              href="/#diagnostico"
               className="inline-flex items-center justify-center rounded-lg bg-white px-7 py-3 text-sm font-bold text-[#d73216] transition hover:bg-white/90 lg:px-9 lg:text-base"
             >
-              Solicitar Demo
+              Solicitar Diagnóstico
             </Link>
             <Link
               href="/"
@@ -226,7 +227,7 @@ export default function NosotrosPage() {
             className="h-8 w-auto"
           />
           <p className="text-xs text-white/40">
-            © 2026 ESTRATO. Todos los derechos reservados. www.estrato.com.mx
+            © 2026 ESTRATO. Todos los derechos reservados. estrato.lat
           </p>
         </div>
       </footer>

@@ -63,6 +63,18 @@ const DOCUMENTOS: Documento[] = [
     ano: '2026',
     entidad: 'Municipal',
   },
+  {
+    id: 'queretaro',
+    estado: 'Querétaro',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Querétaro 2027',
+    descripcion:
+      'Análisis territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-queretaro.png',
+    pdf: '/docs/radiografias/ESTRATO_Queretaro_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
 ];
 
 export default function RadiografiasPage() {

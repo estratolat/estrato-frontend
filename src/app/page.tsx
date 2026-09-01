@@ -97,6 +97,14 @@ const DOCUMENTOS: Documento[] = [
     pdf: '/docs/radiografias/ESTRATO_Morelia_Presidencia_Municipal_2027.pdf',
     entidad: 'Municipal',
   },
+  {
+    id: 'queretaro',
+    estado: 'Querétaro',
+    eleccion: 'Gubernatura 2027',
+    cover: '/images/agencia/cover-queretaro.png',
+    pdf: '/docs/radiografias/ESTRATO_Queretaro_Gubernatura_2027.pdf',
+    entidad: 'Estatal',
+  },
 ];
 
 interface DiagnosticoForm {
@@ -229,6 +237,9 @@ ${form.notas || 'Sin notas adicionales.'}
             </Link>
             <Link href="/libros" className="transition hover:text-white">
               Libros
+            </Link>
+            <Link href="/publicaciones" className="transition hover:text-white">
+              Publicaciones
             </Link>
             <Link href="/contacto" className="transition hover:text-white">
               Contacto
@@ -505,6 +516,9 @@ ${form.notas || 'Sin notas adicionales.'}
             </Link>
             <Link href="/libros" className="transition hover:text-white">
               Libros
+            </Link>
+            <Link href="/publicaciones" className="transition hover:text-white">
+              Publicaciones
             </Link>
             <Link href="/aviso-de-privacidad" className="transition hover:text-white">
               Aviso de Privacidad

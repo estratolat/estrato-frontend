@@ -1,0 +1,192 @@
+import Link from 'next/link';
+import Image from 'next/image';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Metadata } from 'next';
+
+interface Publicacion {
+  id: string;
+  slug: string;
+  titulo: string;
+  subtitulo: string | null;
+  contenido: string;
+  imagen_portada: string | null;
+  publicado: boolean;
+  fecha_publicacion: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+async function getPublicacion(slug: string): Promise<Publicacion | null> {
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://estrato-backend.vercel.app';
+    const res = await fetch(`${apiUrl}/blog/posts/${slug}`, {
+      next: { revalidate: 60 },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const pub = await getPublicacion(params.slug);
+  if (!pub) {
+    return { title: 'Publicación no encontrada | ESTRATO' };
+  }
+  return {
+    title: `${pub.titulo} | Publicaciones ESTRATO`,
+    description: pub.subtitulo || 'Publicación de ESTRATO — Agencia de Comunicación Política e Inteligencia Electoral',
+    openGraph: {
+      title: pub.titulo,
+      description: pub.subtitulo || '',
+      images: pub.imagen_portada ? [{ url: pub.imagen_portada }] : undefined,
+    },
+  };
+}
+
+export default async function PublicacionPage({ params }: { params: { slug: string } }) {
+  const pub = await getPublicacion(params.slug);
+
+  if (!pub) {
+    return (
+      <main className="min-h-screen bg-[#16171e]">
+        <nav className="relative z-30 border-b border-white/5 bg-[#15161d]/80 px-6 py-4 backdrop-blur-sm lg:px-12">
+          <div className="mx-auto flex max-w-7xl items-center justify-between">
+            <Link href="/" className="flex items-center gap-3">
+              <Image src="/estratobcl.svg" alt="ESTRATO" width={140} height={60} className="h-8 w-auto" priority />
+            </Link>
+            <Link href="/login" className="rounded-lg bg-[#d73216] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#b82412] lg:px-7 lg:text-sm">
+              ACCEDER
+            </Link>
+          </div>
+        </nav>
+        <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+          <h1 className="text-3xl font-black text-white">Publicación no encontrada</h1>
+          <p className="mt-3 text-white/60">La publicación que buscas no existe o ha sido eliminada.</p>
+          <Link href="/publicaciones" className="mt-6 inline-flex items-center justify-center rounded-lg bg-[#d73216] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#b82412]">
+            Ver todas las publicaciones
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const fechaFormateada = pub.fecha_publicacion
+    ? format(new Date(pub.fecha_publicacion), "d 'de' MMMM, yyyy", { locale: es })
+    : format(new Date(pub.created_at), "d 'de' MMMM, yyyy", { locale: es });
+
+  return (
+    <main className="min-h-screen bg-[#16171e]">
+      {/* Navbar */}
+      <nav className="relative z-30 border-b border-white/5 bg-[#15161d]/80 px-6 py-4 backdrop-blur-sm lg:px-12">
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
+          <Link href="/" className="flex items-center gap-3">
+            <Image src="/estratobcl.svg" alt="ESTRATO" width={140} height={60} className="h-8 w-auto" priority />
+          </Link>
+
+          <div className="hidden items-center gap-8 text-sm font-medium text-white/70 md:flex">
+            <Link href="/" className="transition hover:text-white">Inicio</Link>
+            <Link href="/publicaciones" className="text-white transition">Publicaciones</Link>
+            <Link href="/contacto" className="transition hover:text-white">Contacto</Link>
+          </div>
+
+          <Link href="/login" className="rounded-lg bg-[#d73216] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#b82412] lg:px-7 lg:text-sm">
+            ACCEDER
+          </Link>
+        </div>
+      </nav>
+
+      {/* Artículo */}
+      <article className="relative z-10">
+        {/* Hero imagen */}
+        {pub.imagen_portada && (
+          <div className="relative aspect-[21/9] w-full overflow-hidden bg-[#0f1015] md:aspect-[21/8]">
+            <Image
+              src={pub.imagen_portada}
+              alt={pub.titulo}
+              fill
+              className="object-cover"
+              priority
+              sizes="100vw"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#16171e] via-transparent to-transparent" />
+          </div>
+        )}
+
+        {/* Contenido */}
+        <div className="mx-auto max-w-3xl px-6 pb-20 pt-8 lg:px-12 lg:pt-12">
+          <Link
+            href="/publicaciones"
+            className="inline-flex items-center gap-2 text-sm font-medium text-white/50 transition hover:text-[#d73216]"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            Volver a publicaciones
+          </Link>
+
+          <header className="mt-8">
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#d73216]">
+              {fechaFormateada}
+            </p>
+            <h1 className="mt-3 text-3xl font-black leading-tight text-white lg:text-5xl">
+              {pub.titulo}
+            </h1>
+            {pub.subtitulo && (
+              <p className="mt-3 text-xl font-medium leading-relaxed text-white/70 lg:text-2xl">
+                {pub.subtitulo}
+              </p>
+            )}
+          </header>
+
+          {/* Autor: Estrato + logo */}
+          <div className="mt-8 flex items-center gap-3 border-y border-white/10 py-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d73216]/10">
+              <Image
+                src="/estratobcl.svg"
+                alt="ESTRATO"
+                width={24}
+                height={10}
+                className="h-4 w-auto"
+              />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-white">Estrato</p>
+              <p className="text-xs text-white/50">Agencia de Comunicación Política e Inteligencia Electoral</p>
+            </div>
+          </div>
+
+          {/* Cuerpo del artículo */}
+          <div
+            className="prose prose-invert prose-lg mt-10 max-w-none prose-headings:text-white prose-p:text-white/80 prose-a:text-[#d73216] prose-a:no-underline hover:prose-a:underline prose-strong:text-white prose-ul:text-white/80 prose-ol:text-white/80 prose-li:text-white/80 prose-img:rounded-xl prose-img:border prose-img:border-white/10"
+            dangerouslySetInnerHTML={{ __html: pub.contenido }}
+          />
+        </div>
+      </article>
+
+      {/* CTA */}
+      <section className="relative z-10 bg-gradient-to-r from-[#d73216] to-[#b82412] px-6 py-14 text-center lg:px-12">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-2xl font-black text-white lg:text-4xl">
+            ¿QUIERES QUE TU CAMPAÑA CUENTE CON NOSOTROS?
+          </h2>
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link href="/" className="inline-flex items-center justify-center rounded-lg bg-white px-7 py-3 text-sm font-bold text-[#d73216] transition hover:bg-white/90 lg:px-9 lg:text-base">
+              Volver al inicio
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-white/10 bg-[#1a1b24] px-6 py-8 lg:px-12">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
+          <Image src="/estratobcl.svg" alt="ESTRATO" width={120} height={50} className="h-8 w-auto" />
+          <p className="text-xs text-white/40">© 2026 ESTRATO. Todos los derechos reservados. estrato.lat</p>
+        </div>
+      </footer>
+    </main>
+  );
+}

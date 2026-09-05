@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, Download, FileText, ShieldCheck } from 'lucide-react';
+import NavbarPublico from '@/components/navbar-publico';
 
 interface Documento {
   id: string;
@@ -75,48 +76,122 @@ const DOCUMENTOS: Documento[] = [
     ano: '2026',
     entidad: 'Estatal',
   },
+  {
+    id: 'aguascalientes',
+    estado: 'Aguascalientes',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Aguascalientes 2027',
+    descripcion:
+      'Análisis del comportamiento histórico de los cómputos INE 2018, 2021 y 2024 para la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-aguascalientes.png',
+    pdf: '/docs/radiografias/ESTRATO_Aguascalientes_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
+  {
+    id: 'sonora',
+    estado: 'Sonora',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Sonora 2027',
+    descripcion:
+      'Diagnóstico territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-sonora.png',
+    pdf: '/docs/radiografias/ESTRATO_Sonora_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
+  {
+    id: 'baja-california',
+    estado: 'Baja California',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Baja California 2027',
+    descripcion:
+      'Diagnóstico territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-baja-california.png',
+    pdf: '/docs/radiografias/ESTRATO_Baja_California_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
+  {
+    id: 'guerrero',
+    estado: 'Guerrero',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Guerrero 2027',
+    descripcion:
+      'Diagnóstico territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-guerrero.png',
+    pdf: '/docs/radiografias/ESTRATO_Guerrero_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
+  {
+    id: 'nuevo-leon',
+    estado: 'Nuevo León',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Nuevo León 2027',
+    descripcion:
+      'Diagnóstico territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-nuevo-leon.png',
+    pdf: '/docs/radiografias/ESTRATO_Nuevo_Leon_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
+  {
+    id: 'chihuahua',
+    estado: 'Chihuahua',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Chihuahua 2027',
+    descripcion:
+      'Diagnóstico territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-chihuahua.png',
+    pdf: '/docs/radiografias/ESTRATO_Chihuahua_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
+  {
+    id: 'baja-california-sur',
+    estado: 'Baja California Sur',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Baja California Sur 2027',
+    descripcion:
+      'Diagnóstico territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-baja-california-sur.png',
+    pdf: '/docs/radiografias/ESTRATO_Baja_California_Sur_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
+  {
+    id: 'campeche',
+    estado: 'Campeche',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Campeche 2027',
+    descripcion:
+      'Diagnóstico territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-campeche.png',
+    pdf: '/docs/radiografias/ESTRATO_Campeche_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
+  {
+    id: 'colima',
+    estado: 'Colima',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Colima 2027',
+    descripcion:
+      'Diagnóstico territorial de los cómputos INE 2018, 2021 y 2024 para proyectar la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-colima.png',
+    pdf: '/docs/radiografias/ESTRATO_Colima_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
 ];
 
 export default function RadiografiasPage() {
   return (
     <main className="min-h-screen bg-[#16171e]">
       {/* Navbar */}
-      <nav className="relative z-30 border-b border-white/5 bg-[#15161d]/80 px-6 py-4 backdrop-blur-sm lg:px-12">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <Image
-              src="/estratobcl.svg"
-              alt="ESTRATO"
-              width={140}
-              height={60}
-              className="h-8 w-auto"
-              priority
-            />
-          </Link>
+      <NavbarPublico />
 
-          <div className="hidden items-center gap-8 text-sm font-medium text-white/70 md:flex">
-            <Link href="/#servicios" className="transition hover:text-white">
-              Servicios
-            </Link>
-            <Link href="/#documentos" className="text-white transition">
-              Radiografías
-            </Link>
-            <Link href="/nosotros" className="transition hover:text-white">
-              Nosotros
-            </Link>
-            <Link href="/contacto" className="transition hover:text-white">
-              Contacto
-            </Link>
-          </div>
-
-          <Link
-            href="/#diagnostico"
-            className="rounded-lg bg-[#d73216] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#b82412] lg:px-7 lg:text-sm"
-          >
-            SOLICITAR DIAGNÓSTICO
-          </Link>
-        </div>
-      </nav>
 
       {/* Hero interno */}
       <section className="relative overflow-hidden px-6 py-16 lg:px-12 lg:py-24">

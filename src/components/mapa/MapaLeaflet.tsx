@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo, forwardRef, useImperativeHandle, memo } from 'react';
 import {
   MapContainer,
-  TileLayer,
   GeoJSON,
   Polyline,
   Circle,
@@ -12,6 +11,8 @@ import {
   useMap,
   useMapEvents,
 } from 'react-leaflet';
+import BaseTiles from './BaseTiles';
+import { POPUP_OPCIONES } from './popupOptions';
 import L from 'leaflet';
 import type { TileLayer as LeafletTileLayer } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -173,10 +174,7 @@ export default forwardRef<MapaLeafletRef, Props>(function MapaLeaflet(
       doubleClickZoom={false}
       className="h-full w-full"
     >
-      <TileLayer
-        attribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-      />
+      <BaseTiles />
 
       <MapaBridge ref={ref} capasGeoJSONRef={capasGeoJSONRef} />
       <ControlRecargar onRecargar={onRecargar} />
@@ -861,7 +859,7 @@ function CapaLideres({ lideres, modo, onEditar }: { lideres: Lider[]; modo?: str
           weight: 2,
           pane: 'puntos-campana',
         });
-        circle.bindPopup(popupLider(l, onEditar));
+        circle.bindPopup(popupLider(l, onEditar), POPUP_OPCIONES);
         circle.on('click', (e: any) => L.DomEvent.stopPropagation(e));
         asignarLiderId(circle, l);
         featureGroup.addLayer(circle);
@@ -886,7 +884,7 @@ function CapaLideres({ lideres, modo, onEditar }: { lideres: Lider[]; modo?: str
             pane: 'puntos-campana',
           }
         );
-        marker.bindPopup(popupLider(l, onEditar));
+        marker.bindPopup(popupLider(l, onEditar), POPUP_OPCIONES);
         marker.on('click', (e: any) => L.DomEvent.stopPropagation(e));
         asignarLiderId(marker, l);
         featureGroup.addLayer(marker);
@@ -982,7 +980,7 @@ function CapaEventos({ data, onEditar }: { data?: GeoJSONCollection; onEditar?: 
             </div>
             ${editarBtn}
           </div>
-        `);
+        `, POPUP_OPCIONES);
       },
     });
 
@@ -1100,7 +1098,7 @@ function CapaCasillas({ data, onEditar }: { data?: GeoJSONCollection; onEditar?:
             ${historicoHtml}
             ${editarBtn}
           </div>
-        `);
+        `, POPUP_OPCIONES);
       },
     });
 
@@ -1229,7 +1227,11 @@ function CapaDibujo({
         layer.closePopup();
       });
 
-      layer.bindPopup(popupContent, { closeButton: false, className: 'rounded-2xl' });
+      layer.bindPopup(popupContent, {
+        ...POPUP_OPCIONES,
+        closeButton: false,
+        className: 'rounded-2xl',
+      });
       layer.openPopup();
     };
 
@@ -1812,10 +1814,9 @@ function MarcadorPuntoSeleccionado({
     );
 
     marker.bindPopup(content, {
+      ...POPUP_OPCIONES,
       closeButton: false,
       className: 'rounded-2xl popup-acciones-mapa',
-      autoPan: true,
-      autoPanPadding: [16, 16],
       minWidth: 260,
       autoClose: false,
       closeOnClick: false,

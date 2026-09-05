@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet';
+import BaseTiles from '@/components/mapa/BaseTiles';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Icon } from '@/components/ui/Icon';
@@ -83,10 +84,7 @@ export default function MiniMapaCliente({ lat, lng, onChange, height = '220px' }
           scrollWheelZoom={false}
           className="h-full w-full"
         >
-          <TileLayer
-            attribution='© OpenStreetMap'
-            url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-          />
+          <BaseTiles />
           <DetectorClic onChange={onChange} />
           <CentroMarcador lat={lat} lng={lng} />
           {lat != null && lng != null && (

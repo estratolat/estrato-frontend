@@ -445,3 +445,25 @@ export const mapaApi = {
   detalleTerritorial: (data: { tipo: string; id: string; nombre: string; geometry: any; estado_id?: number; municipio_id?: number; seccion?: string; clave?: string }) =>
     api.post('/mapas/buscar-global/detalle', data),
 };
+
+// === API del Radar Electoral (Social Listening) ===
+export const socialListeningApi = {
+  getDashboard: (dias = 7) => api.get('/social-listening/dashboard', { params: { dias } }),
+  getMenciones: (filtros?: { plataforma?: string; sentimiento?: string; actor_id?: string; q?: string; limit?: number; offset?: number }) =>
+    api.get('/social-listening/menciones', { params: filtros }),
+  ejecutarBarrido: () => api.post('/social-listening/barrido'),
+  getActores: () => api.get('/social-listening/actores'),
+  createActor: (data: any) => api.post('/social-listening/actores', data),
+  updateActor: (id: string, data: any) => api.patch(`/social-listening/actores/${id}`, data),
+  deleteActor: (id: string) => api.delete(`/social-listening/actores/${id}`),
+  getKeywords: () => api.get('/social-listening/keywords'),
+  createKeyword: (data: any) => api.post('/social-listening/keywords', data),
+  updateKeyword: (id: string, data: any) => api.patch(`/social-listening/keywords/${id}`, data),
+  deleteKeyword: (id: string) => api.delete(`/social-listening/keywords/${id}`),
+  getAlertas: (soloNoLeidas?: boolean) => api.get('/social-listening/alertas', { params: { soloNoLeidas } }),
+  marcarAlerta: (id: string, data: { leida?: boolean; resuelta?: boolean }) =>
+    api.patch(`/social-listening/alertas/${id}`, data),
+  getResumen: (fecha?: string) => api.get('/social-listening/resumen', { params: { fecha } }),
+  getResumenes: () => api.get('/social-listening/resumenes'),
+  generarResumen: (fecha?: string) => api.post('/social-listening/resumen/generar', { fecha }),
+};

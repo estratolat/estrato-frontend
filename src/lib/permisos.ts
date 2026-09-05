@@ -30,16 +30,17 @@ export const SECCIONES: Seccion[] = [
   { id: 'opositores', label: 'Opositores', icon: 'opositores', color: '#DC2626' },
   { id: 'data', label: 'Data', icon: 'data', color: '#0891B2' },
   { id: 'informes_ine', label: 'Informes INE', icon: 'documento', color: '#7C2D12' },
+  { id: 'social_listening', label: 'Radar Electoral', icon: 'monitoreo', color: '#E11D48' },
 ];
 
 export function permisosPorRol(rol: UserRole | string): string[] {
   const defaults: Record<string, string[]> = {
-    owner: ['dashboard', 'votantes', 'crm', 'peticiones', 'eventos', 'mapa', 'boletines', 'llamadas', 'candidato', 'encuestas', 'casillas', 'monitoreo', 'proyeccion', 'ficha_seccional', 'usuarios', 'app_brigada', 'historico_electoral', 'inteligencia_electoral', 'opositores', 'data', 'informes_ine'],
-    candidato: ['dashboard', 'votantes', 'crm', 'peticiones', 'eventos', 'mapa', 'boletines', 'llamadas', 'candidato', 'encuestas', 'casillas', 'monitoreo', 'proyeccion', 'ficha_seccional', 'usuarios', 'app_brigada', 'historico_electoral', 'inteligencia_electoral', 'opositores', 'data', 'informes_ine'],
-    coord_general: ['dashboard', 'votantes', 'crm', 'peticiones', 'eventos', 'mapa', 'boletines', 'llamadas', 'encuestas', 'casillas', 'monitoreo', 'proyeccion', 'ficha_seccional', 'app_brigada', 'historico_electoral', 'inteligencia_electoral', 'opositores', 'data', 'informes_ine'],
+    owner: ['dashboard', 'votantes', 'crm', 'peticiones', 'eventos', 'mapa', 'boletines', 'llamadas', 'candidato', 'encuestas', 'casillas', 'monitoreo', 'proyeccion', 'ficha_seccional', 'usuarios', 'app_brigada', 'historico_electoral', 'inteligencia_electoral', 'opositores', 'data', 'informes_ine', 'social_listening'],
+    candidato: ['dashboard', 'votantes', 'crm', 'peticiones', 'eventos', 'mapa', 'boletines', 'llamadas', 'candidato', 'encuestas', 'casillas', 'monitoreo', 'proyeccion', 'ficha_seccional', 'usuarios', 'app_brigada', 'historico_electoral', 'inteligencia_electoral', 'opositores', 'data', 'informes_ine', 'social_listening'],
+    coord_general: ['dashboard', 'votantes', 'crm', 'peticiones', 'eventos', 'mapa', 'boletines', 'llamadas', 'encuestas', 'casillas', 'monitoreo', 'proyeccion', 'ficha_seccional', 'app_brigada', 'historico_electoral', 'inteligencia_electoral', 'opositores', 'data', 'informes_ine', 'social_listening'],
     coord_zona: ['dashboard', 'votantes', 'crm', 'peticiones', 'eventos', 'mapa', 'encuestas', 'casillas', 'monitoreo', 'ficha_seccional', 'app_brigada'],
     brigadista: ['app_brigada'],
-    cm: ['dashboard', 'crm', 'boletines', 'candidato', 'encuestas', 'monitoreo', 'proyeccion', 'ficha_seccional', 'historico_electoral', 'inteligencia_electoral', 'opositores', 'data'],
+    cm: ['dashboard', 'crm', 'boletines', 'candidato', 'encuestas', 'monitoreo', 'proyeccion', 'ficha_seccional', 'historico_electoral', 'inteligencia_electoral', 'opositores', 'data', 'social_listening'],
     encargado_peticiones: ['dashboard', 'peticiones', 'votantes', 'crm', 'mapa', 'encuestas', 'monitoreo', 'ficha_seccional'],
     superadmin: ['admin'],
   };

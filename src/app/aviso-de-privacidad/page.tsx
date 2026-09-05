@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { ArrowLeft, Mail, Shield } from 'lucide-react';
+import NavbarPublico from '@/components/navbar-publico';
 
 export const metadata = {
   title: 'Aviso de Privacidad - ESTRATO',
@@ -11,28 +11,8 @@ export const metadata = {
 export default function AvisoPrivacidadPage() {
   return (
     <main className="min-h-screen bg-[#16171e]">
-      {/* Header */}
-      <header className="border-b border-white/10 bg-[#16171e]/95 px-6 py-4 backdrop-blur-md lg:px-12">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <Image
-              src="/estratobcl.svg"
-              alt="ESTRATO"
-              width={140}
-              height={60}
-              className="h-8 w-auto"
-              priority
-            />
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-white/70 transition hover:text-white"
-          >
-            <ArrowLeft size={18} />
-            Volver al inicio
-          </Link>
-        </div>
-      </header>
+      {/* Navbar */}
+      <NavbarPublico />
 
       {/* Contenido */}
       <section className="px-6 py-16 lg:px-12">

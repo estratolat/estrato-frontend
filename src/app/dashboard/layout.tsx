@@ -27,6 +27,7 @@ import {
   ClipboardDocumentCheckIcon,
   UserGroupIcon,
   PhoneIcon,
+  SignalIcon,
 } from '@heroicons/react/24/solid';
 
 type IconComponent = React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
@@ -57,6 +58,7 @@ const MENU_ITEMS: MenuItem[] = [
   { href: '/dashboard/ficha-seccional', icon: DocumentTextIcon, label: 'Ficha Seccional', color: '#C2410C', permiso: 'ficha_seccional', grupo: 'inteligencia' },
   { href: '/dashboard/opositores', icon: UserGroupIcon, label: 'Opositores', color: '#DC2626', permiso: 'opositores', grupo: 'inteligencia' },
   { href: '/dashboard/boletines', icon: DocumentTextIcon, label: 'Boletines IA', color: '#0369A1', permiso: 'boletines', grupo: 'inteligencia' },
+  { href: '/dashboard/social-listening', icon: SignalIcon, label: 'Radar Electoral', color: '#E11D48', permiso: 'social_listening', grupo: 'inteligencia' },
   { href: '/dashboard/data', icon: ChartBarSquareIcon, label: 'Data', color: '#0891B2', permiso: 'data', grupo: 'inteligencia' },
 
   // Configuración del proyecto

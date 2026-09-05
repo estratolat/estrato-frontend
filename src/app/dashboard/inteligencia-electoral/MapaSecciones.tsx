@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, GeoJSON, Popup } from 'react-leaflet';
+import { MapContainer, GeoJSON, Popup } from 'react-leaflet';
+import BaseTiles from '@/components/mapa/BaseTiles';
+import { POPUP_OPCIONES } from '@/components/mapa/popupOptions';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -57,7 +59,7 @@ export default function MapaSecciones({ geojson, cargando }: Props) {
         <p>% Nulos: ${(p._porcentaje_nulos || 0).toFixed(2)}%</p>
       </div>
     `;
-    layer.bindPopup(popup);
+    layer.bindPopup(popup, POPUP_OPCIONES);
   };
 
   if (cargando) {
@@ -84,10 +86,7 @@ export default function MapaSecciones({ geojson, cargando }: Props) {
       className="h-[500px] w-full rounded-lg"
       bounds={bounds || undefined}
     >
-      <TileLayer
-        attribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-      />
+      <BaseTiles />
       <GeoJSON
         data={geojson}
         style={styleFeature}

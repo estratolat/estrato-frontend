@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { MapContainer, TileLayer, Circle, Marker, Popup } from 'react-leaflet';
+import { MapContainer, Circle, Marker, Popup } from 'react-leaflet';
+import BaseTiles from '@/components/mapa/BaseTiles';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -49,10 +50,7 @@ export default function LiderMap({
   return (
     <div style={{ height }} className="w-full overflow-hidden rounded-xl border border-secondary-200">
       <MapContainer center={centro} zoom={15} scrollWheelZoom={true} className="h-full w-full">
-        <TileLayer
-          attribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        />
+        <BaseTiles />
 
         {/* Líder principal */}
         <Marker position={centro} icon={iconoLider}>

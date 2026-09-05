@@ -200,3 +200,58 @@
   font-size: 11px !important;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
 }
+
+/* ============================================
+   Hero cinematográfico (landing)
+   ============================================ */
+/* Zoom lento tipo Ken Burns en las imágenes de fondo del hero */
+@keyframes hero-kenburns {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.12) translate(-1.2%, -1%);
+  }
+}
+
+.hero-kenburns {
+  animation: hero-kenburns 8s ease-out forwards;
+  will-change: transform;
+}
+
+/* Grano de película sobre el hero */
+.hero-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-kenburns {
+    animation: none;
+  }
+}
+
+/* ============================================
+   Botón flotante de WhatsApp (landing)
+   ============================================ */
+@keyframes pulse-whatsapp {
+  0% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  70%,
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+.pulse-whatsapp {
+  animation: pulse-whatsapp 2.6s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-whatsapp {
+    animation: none;
+  }
+}

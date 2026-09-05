@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { Analytics } from '@vercel/analytics/react';
 import './globals.css';
 
 const alacrity = localFont({
@@ -76,7 +77,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es">
-      <body className={alacrity.variable}>{children}</body>
+      <body className={alacrity.variable}>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }

@@ -15,7 +15,10 @@ interface Publicacion {
   subtitulo: string | null;
   imagen_portada: string | null;
   publicado: boolean;
+  vistas: number;
   created_at: string;
+  categoria: { nombre: string; slug: string } | null;
+  autor: { nombre: string } | null;
 }
 
 export default function AdminBlogPage() {
@@ -77,6 +80,15 @@ export default function AdminBlogPage() {
       setPosts(posts.filter((p) => p.id !== id));
     } catch {
       alert('Error al eliminar la publicación');
+    }
+  };
+
+  const togglePublicado = async (post: Publicacion) => {
+    try {
+      await blogPostsApi.update(post.id, { publicado: !post.publicado });
+      setPosts(posts.map((p) => (p.id === post.id ? { ...p, publicado: !p.publicado } : p)));
+    } catch {
+      alert('Error al cambiar el estado de la publicación');
     }
   };
 
@@ -207,10 +219,28 @@ export default function AdminBlogPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-white">{post.titulo}</p>
                   <p className="text-xs text-white/40">
-                    {format(new Date(post.created_at), "d MMM yyyy", { locale: es })} · {post.publicado ? 'Publicado' : 'Borrador'} · /publicaciones/{post.slug}
+                    {format(new Date(post.created_at), "d MMM yyyy", { locale: es })} · {post.publicado ? 'Publicado' : 'Borrador'}
+                    {post.categoria ? ` · ${post.categoria.nombre}` : ''}
+                    {post.autor ? ` · Por ${post.autor.nombre}` : ''}
                   </p>
                 </div>
+                <div className="flex shrink-0 flex-col items-center rounded-xl border border-[#d73216]/20 bg-[#d73216]/5 px-4 py-2">
+                  <span className="text-2xl font-black tabular-nums text-[#d73216]">
+                    {(post.vistas ?? 0).toLocaleString('es-MX')}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#d73216]/60">vistas</span>
+                </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => togglePublicado(post)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      post.publicado
+                        ? 'border border-amber-500/20 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
+                        : 'bg-[#d73216] text-white hover:bg-[#b82412]'
+                    }`}
+                  >
+                    {post.publicado ? 'Despublicar' : 'Publicar'}
+                  </button>
                   <Link
                     href={`/publicaciones/${post.slug}`}
                     target="_blank"

@@ -71,6 +71,8 @@ export default function EditarPublicacionPage() {
           imagen_portada: post.imagen_portada,
           publicado: post.publicado,
           slug: post.slug,
+          categoria_id: post.categoria?.id || '',
+          autor_id: post.autor?.id || '',
         }}
       />
     </main>

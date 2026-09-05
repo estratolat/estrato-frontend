@@ -41,14 +41,17 @@ export default function QuillEditor({ value, onChange, placeholder }: QuillEdito
                 if (!file) return;
 
                 try {
-                  const res = await blogUploadApi.uploadImage(file);
-                  const url = res.data.url;
-                  const range = quill.getSelection(true);
-                  quill.insertEmbed(range.index, 'image', url);
-                  quill.setSelection(range.index + 1);
+                  const reader = new FileReader();
+                  reader.onload = (e) => {
+                    const base64 = e.target?.result as string;
+                    const range = quill.getSelection(true);
+                    quill.insertEmbed(range.index, 'image', base64);
+                    quill.setSelection(range.index + 1);
+                  };
+                  reader.readAsDataURL(file);
                 } catch (err) {
-                  console.error('Error subiendo imagen:', err);
-                  alert('Error al subir la imagen. Intenta de nuevo.');
+                  console.error('Error procesando imagen:', err);
+                  alert('Error al procesar la imagen. Intenta de nuevo.');
                 }
               };
             },

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { BookOpen, Download } from 'lucide-react';
 import VideoCard from '@/components/landing/VideoCard';
+import NavbarPublico from '@/components/navbar-publico';
 
 const LIBROS = [
   {
@@ -94,42 +95,8 @@ export default function LibrosPage() {
   return (
     <main className="min-h-screen bg-[#16171e]">
       {/* Navbar */}
-      <nav className="relative z-30 border-b border-white/5 bg-[#15161d]/80 px-6 py-4 backdrop-blur-sm lg:px-12">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <Image
-              src="/estratobcl.svg"
-              alt="ESTRATO"
-              width={140}
-              height={60}
-              className="h-8 w-auto"
-              priority
-            />
-          </Link>
+      <NavbarPublico />
 
-          <div className="hidden items-center gap-8 text-sm font-medium text-white/70 md:flex">
-            <Link href="/#funciones" className="transition hover:text-white">
-              Soluciones
-            </Link>
-            <Link href="/nosotros" className="transition hover:text-white">
-              Nosotros
-            </Link>
-            <Link href="/libros" className="text-white transition">
-              Libros
-            </Link>
-            <Link href="/contacto" className="transition hover:text-white">
-              Contacto
-            </Link>
-          </div>
-
-          <Link
-            href="/login"
-            className="rounded-lg bg-[#d73216] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#b82412] lg:px-7 lg:text-sm"
-          >
-            ACCEDER
-          </Link>
-        </div>
-      </nav>
 
       {/* Hero */}
       <section className="relative overflow-hidden px-6 py-16 text-center lg:px-12 lg:py-20">

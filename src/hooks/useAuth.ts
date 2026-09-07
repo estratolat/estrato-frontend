@@ -66,6 +66,15 @@ export function useAuth() {
 
     const token = localStorage.getItem('token');
     let parsed = readStorage<AuthUser>('user');
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+
+    // Si NO hay token en localStorage pero SÍ hay cookie 'token', es una sesión huérfana.
+    // Limpiar la cookie para romper el loop infinito middleware → dashboard → /login → middleware
+    if (!token && document.cookie.includes('token=')) {
+      document.cookie = `token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+      document.cookie = `permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+      parsed = null;
+    }
 
     // Si hay token, siempre refrescar permisos desde /auth/me para mantenerlos actualizados
     if (token) {
@@ -96,18 +105,16 @@ export function useAuth() {
           parsed = refreshed;
         }
       } catch (e: any) {
-        // Si /auth/me falla por token inválido/expirado, limpiar sesión
-        // para que el layout redirija limpiamente al login sin parpadeos
-        if (e.response?.status === 401) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('tenantId');
-          localStorage.removeItem('tenantSlug');
-          localStorage.removeItem('user');
-          localStorage.removeItem('permisos');
-          const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-          document.cookie = `token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
-          document.cookie = `permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
-        }
+        // Si /auth/me falla por token inválido/expirado, limpiar sesión COMPLETA
+        // incluyendo cookie Secure para romper loop con middleware
+        localStorage.removeItem('token');
+        localStorage.removeItem('tenantId');
+        localStorage.removeItem('tenantSlug');
+        localStorage.removeItem('user');
+        localStorage.removeItem('permisos');
+        document.cookie = `token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+        document.cookie = `permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+        parsed = null;
       }
     }
 

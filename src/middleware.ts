@@ -18,7 +18,6 @@ export function middleware(request: NextRequest) {
   const soloBrigada = esSoloAppBrigada(permisosCookie);
 
   const isDashboard = pathname.startsWith('/dashboard');
-  const isLogin = pathname === '/login' || pathname.startsWith('/login/');
 
   if (isDashboard) {
     if (!token) {
@@ -34,12 +33,6 @@ export function middleware(request: NextRequest) {
       url.pathname = '/brigada';
       return NextResponse.redirect(url);
     }
-  }
-
-  if (isLogin && token) {
-    const url = request.nextUrl.clone();
-    url.pathname = soloBrigada ? '/brigada' : '/dashboard';
-    return NextResponse.redirect(url);
   }
 
   return NextResponse.next();

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { authApi } from '@/lib/api';
@@ -12,6 +12,37 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Si ya hay sesión válida, redirigir al dashboard (manejo client-side)
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+      // Si hay token en localStorage, validar con el backend
+      authApi.getMe()
+        .then(({ data }) => {
+          if (data?.id) {
+            const permisos = Array.isArray(data.permisos) ? data.permisos : [];
+            router.replace(esSoloAppBrigada(permisos, data.rol) ? '/brigada' : '/dashboard');
+          }
+        })
+        .catch(() => {
+          // Token inválido: limpiar sesión completa
+          localStorage.removeItem('token');
+          localStorage.removeItem('tenantId');
+          localStorage.removeItem('tenantSlug');
+          localStorage.removeItem('user');
+          localStorage.removeItem('permisos');
+          document.cookie = `token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+          document.cookie = `permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+        });
+    } else {
+      // No hay token en localStorage: limpiar cookie huérfana si existe
+      const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+      document.cookie = `permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+    }
+  }, [router]);
 
   const setCookie = (name: string, value: string, days: number) => {
     if (typeof window === 'undefined') return;

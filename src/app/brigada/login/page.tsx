@@ -97,6 +97,13 @@ export default function BrigadaLoginPage() {
           </button>
         </form>
 
+        <p className="mt-4 text-center text-sm text-secondary-400">
+          ¿Primera vez?{' '}
+          <a href="/brigada/guia" className="font-medium text-primary-600 hover:text-primary-700">
+            Ve la guía de la app
+          </a>
+        </p>
+
       </div>
     </div>
   );

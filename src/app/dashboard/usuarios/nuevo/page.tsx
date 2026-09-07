@@ -7,6 +7,33 @@ import { usersApi, zonasApi } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { puedeAcceder } from '@/lib/permisos';
 import UsuarioForm from '@/components/usuarios/UsuarioForm';
+import BrigadaGuideCard from '@/components/usuarios/BrigadaGuideCard';
+
+const APP_URL = 'estrato.lat/brigada/login';
+const GUIA_URL = 'estrato.lat/brigada/guia';
+
+function generarMensajeWhatsApp(nombre: string, telefono: string, pin: string): string {
+  return `🇲🇽 *ESTRATO — App de Brigada*
+
+Hola ${nombre}, ya tienes acceso a la App de Brigada.
+
+📲 *Entra desde tu celular:*
+🔗 ${APP_URL}
+
+🔑 *Tus datos de acceso:*
+📱 Teléfono: ${telefono}
+🔐 PIN: ${pin}
+
+📋 *¿Qué puedes hacer en la app?*
+• Votante — Registra personas y su nivel de apoyo
+• Líder — Registra líderes de opinión
+• Apoyo — Registra entregas (despensas, medicamentos, etc.)
+• Petición — Reporta problemas del territorio
+
+📖 Guía completa: ${GUIA_URL}
+
+_No compartas tu PIN con nadie_`;
+}
 
 export default function NuevoUsuarioPage() {
   const router = useRouter();
@@ -15,6 +42,7 @@ export default function NuevoUsuarioPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [brigadaCreada, setBrigadaCreada] = useState<any>(null);
+  const [copiado, setCopiado] = useState<'url' | 'telefono' | 'pin' | 'whatsapp' | null>(null);
 
   useEffect(() => {
     if (!authLoading && user && !puedeAcceder(user.permisos, 'usuarios', user.rol)) {
@@ -23,6 +51,24 @@ export default function NuevoUsuarioPage() {
     }
     zonasApi.getAll().then((res) => setZonas(res.data)).catch(() => setZonas([]));
   }, [user, authLoading, router]);
+
+  const copiarAlPortapapeles = async (texto: string, tipo: 'url' | 'telefono' | 'pin' | 'whatsapp') => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(tipo);
+      setTimeout(() => setCopiado(null), 2000);
+    } catch {
+      // Fallback para navegadores sin clipboard API
+      const textarea = document.createElement('textarea');
+      textarea.value = texto;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopiado(tipo);
+      setTimeout(() => setCopiado(null), 2000);
+    }
+  };
 
   const handleSubmit = async (data: any) => {
     try {
@@ -74,41 +120,117 @@ export default function NuevoUsuarioPage() {
       </div>
 
       {brigadaCreada && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-secondary-200 bg-white p-6 shadow-xl">
-            <div className="mb-4 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 text-primary-600">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                </svg>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-8 pb-8">
+          <div className="w-full max-w-lg rounded-2xl border border-secondary-200 bg-white shadow-xl">
+            {/* Header */}
+            <div className="rounded-t-2xl bg-primary-600 px-6 py-5 text-center text-white">
+              <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-2xl">
+                ✅
               </div>
-              <h3 className="text-xl font-bold text-secondary-800">Brigadista creado</h3>
-              <p className="text-sm text-secondary-500">
-                Comparte estos datos de acceso con <strong className="text-secondary-700">{brigadaCreada.nombre}</strong>.
+              <h3 className="text-xl font-bold">Brigadista registrado</h3>
+              <p className="mt-1 text-sm text-white/80">
+                Comparte estos datos con <strong className="text-white">{brigadaCreada.nombre}</strong>
               </p>
             </div>
 
-            <div className="mb-4 space-y-3 rounded-xl bg-secondary-50 p-4 text-center">
-              <div>
-                <p className="text-xs text-secondary-500">Teléfono</p>
-                <p className="text-lg font-bold tracking-wider text-secondary-800">{brigadaCreada.telefono}</p>
+            <div className="space-y-5 p-6">
+              {/* Credenciales */}
+              <div className="space-y-2 rounded-xl bg-secondary-50 p-4">
+                {/* URL */}
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-white p-3 border border-secondary-200">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-secondary-500">Dirección de la app</p>
+                    <p className="text-sm font-bold text-secondary-800">{APP_URL}</p>
+                  </div>
+                  <button
+                    onClick={() => copiarAlPortapapeles(APP_URL, 'url')}
+                    className="shrink-0 rounded-lg border border-secondary-200 px-3 py-1.5 text-xs font-medium text-secondary-600 transition hover:bg-secondary-100"
+                  >
+                    {copiado === 'url' ? '✓ Copiado' : 'Copiar'}
+                  </button>
+                </div>
+
+                {/* Teléfono */}
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-white p-3 border border-secondary-200">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-secondary-500">Teléfono</p>
+                    <p className="text-sm font-bold text-secondary-800">{brigadaCreada.telefono}</p>
+                  </div>
+                  <button
+                    onClick={() => copiarAlPortapapeles(brigadaCreada.telefono, 'telefono')}
+                    className="shrink-0 rounded-lg border border-secondary-200 px-3 py-1.5 text-xs font-medium text-secondary-600 transition hover:bg-secondary-100"
+                  >
+                    {copiado === 'telefono' ? '✓ Copiado' : 'Copiar'}
+                  </button>
+                </div>
+
+                {/* PIN */}
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-white p-3 border border-primary-200">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-primary-600">PIN de acceso</p>
+                    <p className="text-2xl font-black tracking-widest text-primary-600">{brigadaCreada.pin}</p>
+                  </div>
+                  <button
+                    onClick={() => copiarAlPortapapeles(brigadaCreada.pin, 'pin')}
+                    className="shrink-0 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-bold text-primary-600 transition hover:bg-primary-100"
+                  >
+                    {copiado === 'pin' ? '✓ Copiado' : 'Copiar'}
+                  </button>
+                </div>
               </div>
+
+              {/* Mensaje WhatsApp */}
               <div>
-                <p className="text-xs text-secondary-500">PIN</p>
-                <p className="text-3xl font-black tracking-widest text-primary-600">{brigadaCreada.pin}</p>
+                <p className="mb-2 text-sm font-bold text-secondary-800">📱 Mensaje para WhatsApp</p>
+                <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+                  <pre className="whitespace-pre-wrap text-xs text-green-900 font-sans leading-relaxed">
+                    {generarMensajeWhatsApp(brigadaCreada.nombre, brigadaCreada.telefono, brigadaCreada.pin)}
+                  </pre>
+                </div>
+                <button
+                  onClick={() => copiarAlPortapapeles(
+                    generarMensajeWhatsApp(brigadaCreada.nombre, brigadaCreada.telefono, brigadaCreada.pin),
+                    'whatsapp'
+                  )}
+                  className={`mt-3 w-full rounded-lg py-3 text-sm font-bold transition ${
+                    copiado === 'whatsapp'
+                      ? 'bg-green-600 text-white'
+                      : 'bg-green-500 text-white hover:bg-green-600'
+                  }`}
+                >
+                  {copiado === 'whatsapp' ? '✓ Mensaje copiado' : '📋 Copiar mensaje para WhatsApp'}
+                </button>
               </div>
+
+              {/* Guía rápida */}
+              <div>
+                <p className="mb-2 text-sm font-bold text-secondary-800">📋 ¿Qué puede hacer en la app?</p>
+                <BrigadaGuideCard compact />
+                <p className="mt-2 text-center">
+                  <a
+                    href={`https://${GUIA_URL}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm font-medium text-primary-600 hover:text-primary-700"
+                  >
+                    Ver guía completa →
+                  </a>
+                </p>
+              </div>
+
+              {/* Correo info */}
+              <p className="text-center text-xs text-secondary-500">
+                También se envió un correo a <strong>{brigadaCreada.email}</strong> con estos datos y la guía.
+              </p>
+
+              {/* Botón cerrar */}
+              <button
+                onClick={handleCloseBrigadaModal}
+                className="w-full rounded-lg border border-secondary-200 px-5 py-3 text-sm font-medium text-secondary-600 transition hover:bg-secondary-50"
+              >
+                Cerrar y volver al listado
+              </button>
             </div>
-
-            <p className="mb-6 text-center text-xs text-secondary-500">
-              También se envió un correo a <strong>{brigadaCreada.email}</strong> con estos datos.
-            </p>
-
-            <button
-              onClick={handleCloseBrigadaModal}
-              className="w-full rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-700"
-            >
-              Entendido, volver al listado
-            </button>
           </div>
         </div>
       )}

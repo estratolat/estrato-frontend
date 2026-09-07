@@ -104,8 +104,9 @@ export function useAuth() {
           localStorage.removeItem('tenantSlug');
           localStorage.removeItem('user');
           localStorage.removeItem('permisos');
-          document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
-          document.cookie = 'permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+          const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = `token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+          document.cookie = `permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
         }
       }
     }
@@ -135,8 +136,9 @@ export function useAuth() {
       localStorage.removeItem('tenantSlug');
       localStorage.removeItem('user');
       localStorage.removeItem('permisos');
-      document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
-      document.cookie = 'permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
+      document.cookie = `permisos=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
       window.location.href = '/login';
     }
   }, []);

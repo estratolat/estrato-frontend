@@ -22,7 +22,8 @@ export default function LoginPage() {
 
   const removeCookie = (name: string) => {
     if (typeof window === 'undefined') return;
-    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${secure}`;
   };
 
   const handleSubmit = async (e: FormEvent) => {

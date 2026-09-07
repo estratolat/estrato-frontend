@@ -196,6 +196,18 @@ const DOCUMENTOS: Documento[] = [
     ano: '2026',
     entidad: 'Municipal',
   },
+  {
+    id: 'estado-de-mexico',
+    estado: 'Estado de México',
+    eleccion: 'Gubernatura 2027',
+    titulo: 'Radiografía electoral: Estado de México 2027',
+    descripcion:
+      'Atlas electoral del Estado de México con diagnóstico territorial, histórico de votos y proyección para la contienda por la gubernatura.',
+    cover: '/images/agencia/cover-estado-de-mexico.png',
+    pdf: '/docs/radiografias/ESTRATO_Estado_de_Mexico_Gubernatura_2027.pdf',
+    ano: '2026',
+    entidad: 'Estatal',
+  },
 ];
 
 export default function RadiografiasPage() {

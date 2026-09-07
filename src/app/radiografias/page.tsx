@@ -184,6 +184,18 @@ const DOCUMENTOS: Documento[] = [
     ano: '2026',
     entidad: 'Estatal',
   },
+  {
+    id: 'toluca',
+    estado: 'Toluca',
+    eleccion: 'Presidencia Municipal 2027',
+    titulo: 'Radiografía electoral: Toluca 2027',
+    descripcion:
+      'Atlas electoral municipal de Toluca con diagnóstico territorial, histórico de votos y proyección para la presidencia municipal.',
+    cover: '/images/agencia/cover-toluca.png',
+    pdf: '/docs/radiografias/ESTRATO_Toluca_Presidencia_Municipal_2027.pdf',
+    ano: '2026',
+    entidad: 'Municipal',
+  },
 ];
 
 export default function RadiografiasPage() {

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import NotificacionBell from '@/components/ui/NotificacionBell';
 import { useAuth } from '@/hooks/useAuth';
 import { puedeAcceder, esSoloAppBrigada } from '@/lib/permisos';
 import {
@@ -164,6 +165,7 @@ export default function DashboardLayout({
 
           {/* User-menu a la derecha */}
           <div className="flex shrink-0 items-center gap-3">
+            <NotificacionBell />
             <div className="hidden text-right md:block">
               <p className="text-sm font-medium leading-tight text-secondary-800">{user.nombre || 'Usuario'}</p>
               <p className="text-xs leading-tight text-secondary-500">{user.rol}</p>

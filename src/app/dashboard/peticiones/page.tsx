@@ -8,6 +8,7 @@ import { puedeAcceder } from '@/lib/permisos';
 import { Icon } from '@/components/ui/Icon';
 import PeticionForm from '@/components/peticiones/PeticionForm';
 import { Peticion, EstatusPeticion } from '@/types/peticiones';
+import { calcularSemaforo, contarSemaforos } from '@/lib/peticiones-utils';
 
 const ESTATUS_LABELS: Record<EstatusPeticion, string> = {
   propuesta: 'Propuesta',
@@ -137,13 +138,9 @@ export default function PeticionesPage() {
     const propuestas = peticiones.filter((p) => p.estatus === 'propuesta').length;
     const pendientes = peticiones.filter((p) => ['pendiente', 'en_proceso'].includes(p.estatus)).length;
     const resueltas = peticiones.filter((p) => p.estatus === 'resuelta').length;
-    const vencidas = peticiones.filter(
-      (p) =>
-        p.fecha_compromiso &&
-        new Date(p.fecha_compromiso) < new Date() &&
-        !['resuelta', 'cancelada', 'rechazada'].includes(p.estatus)
-    ).length;
-    return { total, propuestas, pendientes, resueltas, vencidas };
+    const semaforos = contarSemaforos(peticiones);
+    const enRiesgo = semaforos.amarillo + semaforos.rojo;
+    return { total, propuestas, pendientes, resueltas, vencidas: semaforos.rojo, enRiesgo, semaforos };
   }, [peticiones]);
 
   if (authLoading || loading) {
@@ -177,13 +174,14 @@ export default function PeticionesPage() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
         {[
           { label: 'Total', value: stats.total, color: 'bg-secondary-100 text-secondary-700' },
           { label: 'Propuestas', value: stats.propuestas, color: 'bg-purple-100 text-purple-700' },
           { label: 'Activas', value: stats.pendientes, color: 'bg-blue-100 text-blue-700' },
           { label: 'Resueltas', value: stats.resueltas, color: 'bg-green-100 text-green-700' },
           { label: 'Vencidas', value: stats.vencidas, color: 'bg-red-100 text-red-700' },
+          { label: 'En riesgo', value: stats.enRiesgo, color: 'bg-amber-100 text-amber-700' },
         ].map((s) => (
           <div key={s.label} className={`rounded-xl p-4 ${s.color}`}>
             <p className="text-xs font-medium opacity-80">{s.label}</p>
@@ -250,6 +248,7 @@ export default function PeticionesPage() {
               <tr>
                 <th className="px-4 py-3 font-semibold">Folio / Título</th>
                 <th className="px-4 py-3 font-semibold">Tipo</th>
+                <th className="px-4 py-3 font-semibold">Semáforo</th>
                 <th className="px-4 py-3 font-semibold">Estatus</th>
                 <th className="px-4 py-3 font-semibold">Prioridad</th>
                 <th className="px-4 py-3 font-semibold">Responsable</th>
@@ -260,13 +259,13 @@ export default function PeticionesPage() {
             <tbody className="divide-y divide-secondary-100">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-secondary-500">
+                  <td colSpan={8} className="px-4 py-8 text-center text-secondary-500">
                     No hay gestiones que coincidan con los filtros.
                   </td>
                 </tr>
               ) : (
                 filtered.map((p) => {
-                  const vencida = p.fecha_compromiso && new Date(p.fecha_compromiso) < new Date() && !['resuelta', 'cancelada', 'rechazada'].includes(p.estatus);
+                  const semaforo = calcularSemaforo(p.fecha_compromiso, p.estatus, p.created_at);
                   return (
                     <tr key={p.id} className="hover:bg-secondary-50">
                       <td className="px-4 py-3">
@@ -274,6 +273,12 @@ export default function PeticionesPage() {
                         <p className="max-w-xs truncate text-xs text-secondary-500">{p.titulo || p.descripcion.slice(0, 60)}</p>
                       </td>
                       <td className="px-4 py-3 capitalize">{p.tipo.replace(/_/g, ' ')}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${semaforo.bgColor} ${semaforo.color}`}>
+                          <span className={`inline-block h-2 w-2 rounded-full ${semaforo.dotColor}`}></span>
+                          {semaforo.label}
+                        </span>
+                      </td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${ESTATUS_COLORS[p.estatus]}`}>
                           {ESTATUS_LABELS[p.estatus]}
@@ -289,9 +294,8 @@ export default function PeticionesPage() {
                       </td>
                       <td className="px-4 py-3">
                         {p.fecha_compromiso ? (
-                          <span className={vencida ? 'font-medium text-red-600' : 'text-secondary-600'}>
+                          <span className={semaforo.nivel === 'rojo' ? 'font-medium text-red-600' : 'text-secondary-600'}>
                             {new Date(p.fecha_compromiso).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                            {vencida && ' ⚠️'}
                           </span>
                         ) : (
                           <span className="text-secondary-400">Sin fecha</span>

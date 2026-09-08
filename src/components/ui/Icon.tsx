@@ -24,6 +24,10 @@ import {
   Search,
   Trash2,
   Send,
+  Bell,
+  MessageCircle,
+  AlertTriangle,
+  CheckCircle,
   LucideProps,
 } from 'lucide-react';
 
@@ -53,6 +57,10 @@ const iconMap = {
   historico: TrendingUp,
   plus: Plus,
   buscar: Search,
+  campana: Bell,
+  chat: MessageCircle,
+  alerta: AlertTriangle,
+  check: CheckCircle,
 };
 
 export type IconName = keyof typeof iconMap;

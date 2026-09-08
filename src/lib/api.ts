@@ -227,6 +227,14 @@ export const peticionesApi = {
   delete: (id: string) => api.delete(`/peticiones/${id}`),
 };
 
+// === API de Notificaciones ===
+export const notificacionesApi = {
+  getAll: (params?: any) => api.get('/notificaciones', { params }),
+  getNoLeidas: () => api.get('/notificaciones/no-leidas'),
+  marcarLeida: (id: string) => api.patch(`/notificaciones/${id}/leida`),
+  leerTodas: () => api.patch('/notificaciones/leer-todas'),
+};
+
 // === API de Candidato ===
 export interface ContextoGeneracion {
   tema?: string;

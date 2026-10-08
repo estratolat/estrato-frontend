@@ -117,7 +117,7 @@ export interface MapaLeafletRef {
   flyTo: (lat: number, lng: number, zoom?: number) => void;
   fitBounds: (geometryOrBbox: any) => void;
   openPopup: (lat: number, lng: number, contenido?: HTMLElement) => void;
-  resaltarFeature: (capaId: string, featureId: string, geometry?: any) => void;
+  resaltarFeature: (capaId: string, featureId: string, geometry?: any, centrar?: boolean) => void;
 }
 
 interface Props {
@@ -142,21 +142,39 @@ interface Props {
   resultadoDestacado?: ResultadoGlobal | null;
   onBoundsChange?: (bounds: { south: number; west: number; north: number; east: number }) => void;
   onLimpiarSeleccion?: () => void;
+  /* Capa personalizada marcada como "al frente" (encima del resto de capas,
+   * siempre debajo de pines/popups). null = ninguna. */
+  capaFrente?: string | null;
 }
 
 // Refs compartidos entre MapaBridge y CapaPersonalizada para resaltar features
 const highlightRef: { layer: L.GeoJSON | null; timer: any } = { layer: null, timer: null };
-let pendingHighlight: { capaId: string; featureId: string; intentos: number } | null = null;
+let pendingHighlight: { capaId: string; featureId: string; intentos: number; centrar?: boolean } | null = null;
 let ultimoClickEnFeature = 0;
 
 export default forwardRef<MapaLeafletRef, Props>(function MapaLeaflet(
-  { data, activas, onRecargar, personalizadas, lideres = [], modoLideres = 'pines', puntoSeleccionado, onSeleccionarCoordenada, onAccionPunto, onCerrarPunto, onEditarLider, onEditarEvento, onDibujoListo, modoDibujo, filtrosApoyos, seleccion, onFeatureClick, resultadoDestacado, onBoundsChange, casillaUbicando, onLimpiarSeleccion },
+  { data, activas, onRecargar, personalizadas, lideres = [], modoLideres = 'pines', puntoSeleccionado, onSeleccionarCoordenada, onAccionPunto, onCerrarPunto, onEditarLider, onEditarEvento, onDibujoListo, modoDibujo, filtrosApoyos, seleccion, onFeatureClick, resultadoDestacado, onBoundsChange, casillaUbicando, onLimpiarSeleccion, capaFrente },
   ref
 ) {
   const { user } = useAuth();
   const tenantId = user?.tenant_id || getTenantId();
   const capasGeoJSONRef = useRef<Map<string, L.GeoJSON>>(new Map());
   const centroInicial = useMemo(() => getCentroInicial(tenantId), [tenantId]);
+
+  // Año seleccionado para pintar las secciones INE por partido ganador
+  const [anioSecciones, setAnioSecciones] = useState<number>(2024);
+  const hayCapaSeccionesIne = personalizadas.some((c) => c.tipo === 'secciones_ine' && activas[c.id] && data[c.id]?.features?.length);
+  const aniosSecciones = useMemo(() => {
+    const anios = new Set<number>();
+    if (!hayCapaSeccionesIne) return [];
+    personalizadas.forEach((c) => {
+      if (c.tipo !== 'secciones_ine' || !activas[c.id] || !data[c.id]?.features) return;
+      (data[c.id]!.features as any[]).forEach((f: any) => {
+        Object.keys(f?.properties?.resultados_seccion || {}).forEach((a) => anios.add(Number(a)));
+      });
+    });
+    return Array.from(anios).sort((a, b) => b - a);
+  }, [hayCapaSeccionesIne, personalizadas, activas, data]);
 
   const handleCapaRender = useCallback((capaId: string) => {
     if (pendingHighlight && pendingHighlight.capaId === capaId) {
@@ -218,14 +236,22 @@ export default forwardRef<MapaLeafletRef, Props>(function MapaLeaflet(
 
       {activas.lideres && <CapaLideres lideres={lideres} modo={modoLideres} onEditar={onEditarLider} />}
 
+      {hayCapaSeccionesIne && aniosSecciones.length > 0 && (
+        <SelectorAnioSecciones anios={aniosSecciones} anio={anioSecciones} onChange={setAnioSecciones} />
+      )}
+
       {activas.custom && onDibujoListo && <CapaDibujo onDibujoListo={onDibujoListo} modoDibujo={modoDibujo} />}
 
-      {personalizadas.map(capa => (
+      {personalizadas.length > 0 && [...personalizadas]
+        .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+        .map(capa => (
         activas[capa.id] && data[capa.id] && (
           <CapaPersonalizada
             key={capa.id}
             data={data[capa.id]!}
             capa={capa}
+            anioSecciones={capa.tipo === 'secciones_ine' ? anioSecciones : undefined}
+            capaFrente={capaFrente}
             capasGeoJSONRef={capasGeoJSONRef}
             onFeatureClick={onFeatureClick}
             onSeleccionarCoordenada={onSeleccionarCoordenada}
@@ -271,6 +297,15 @@ const MapaBridge = forwardRef<MapaLeafletRef, MapaBridgeProps>(function MapaBrid
       map.createPane('puntos-campana');
       map.getPane('puntos-campana')!.style.zIndex = '645';
     }
+    // Pane para los resaltados de selección: por ENCIMA de cualquier capa
+    // personalizada (z 500-595) y de los pines (600/645), para que el contorno
+    // naranja siempre sea visible; sin pointer-events para no robar clics.
+    if (!map.getPane('resaltado')) {
+      map.createPane('resaltado');
+      const p = map.getPane('resaltado')!;
+      p.style.zIndex = '680';
+      p.style.pointerEvents = 'none';
+    }
   }, [map]);
 
   const fitGeometryFallback = useCallback((geometryFallback?: any) => {
@@ -292,15 +327,15 @@ const MapaBridge = forwardRef<MapaLeafletRef, MapaBridgeProps>(function MapaBrid
     }
   }, [map]);
 
-  const resaltarFeature = useCallback((capaId: string, featureId: string, geometryFallback?: any) => {
-    console.log('[MapaBridge] resaltarFeature invocado', { capaId, featureId, hasFallback: !!geometryFallback, fallbackType: geometryFallback?.type || geometryFallback?.geometry?.type });
+  const resaltarFeature = useCallback((capaId: string, featureId: string, geometryFallback?: any, centrar = false) => {
+    console.log('[MapaBridge] resaltarFeature invocado', { capaId, featureId, hasFallback: !!geometryFallback, centrar, fallbackType: geometryFallback?.type || geometryFallback?.geometry?.type });
     try {
       const geoLayer = capasGeoJSONRef?.current?.get(capaId);
       console.log('[MapaBridge] geoLayer lookup', { capaId, found: !!geoLayer, keys: geoLayer ? Array.from(capasGeoJSONRef!.current!.keys()) : [] });
       if (!geoLayer) {
         console.warn('[MapaBridge] resaltarFeature: capa no encontrada', capaId, '— se reintentará');
-        pendingHighlight = { capaId, featureId, intentos: 1 };
-        fitGeometryFallback(geometryFallback);
+        pendingHighlight = { capaId, featureId, intentos: 1, centrar };
+        if (centrar) fitGeometryFallback(geometryFallback);
         return;
       }
 
@@ -315,8 +350,8 @@ const MapaBridge = forwardRef<MapaLeafletRef, MapaBridgeProps>(function MapaBrid
 
       if (!target) {
         console.warn('[MapaBridge] resaltarFeature: feature no encontrado', featureId, 'en capa', capaId, 'capa tiene', layers.length, 'layers');
-        pendingHighlight = { capaId, featureId, intentos: 1 };
-        fitGeometryFallback(geometryFallback);
+        pendingHighlight = { capaId, featureId, intentos: 1, centrar };
+        if (centrar) fitGeometryFallback(geometryFallback);
         return;
       }
 
@@ -324,19 +359,23 @@ const MapaBridge = forwardRef<MapaLeafletRef, MapaBridgeProps>(function MapaBrid
 
       const bounds = (target as any).getBounds ? (target as any).getBounds() : null;
       console.log('[MapaBridge] resaltarFeature: bounds del target', { isValid: bounds?.isValid?.() });
-      if (bounds?.isValid?.()) {
-        // Ajustar el mapa para que el polígono ocupe toda la vista
-        registerProgrammaticMove(1200);
-        console.log('[MapaBridge] haciendo fitBounds al target');
-        map.fitBounds(bounds, { padding: [60, 60], maxZoom: 16, animate: true });
-      } else if (geometryFallback) {
-        console.log('[MapaBridge] usando geometryFallback para fitBounds');
-        fitGeometryFallback(geometryFallback);
-      } else if ((target as any).getLatLng) {
-        const ll = (target as any).getLatLng();
-        registerProgrammaticMove(1200);
-        console.log('[MapaBridge] flyTo al latlng del target', ll);
-        map.flyTo(ll, 16, { duration: 1.2 });
+      // Solo recentrar el mapa cuando se pide expresamente (desde el explorador
+      // o el buscador). Un clic directo del usuario NO debe mover el mapa.
+      if (centrar) {
+        if (bounds?.isValid?.()) {
+          // Ajustar el mapa para que el polígono ocupe toda la vista
+          registerProgrammaticMove(1200);
+          console.log('[MapaBridge] haciendo fitBounds al target');
+          map.fitBounds(bounds, { padding: [60, 60], maxZoom: 16, animate: true });
+        } else if (geometryFallback) {
+          console.log('[MapaBridge] usando geometryFallback para fitBounds');
+          fitGeometryFallback(geometryFallback);
+        } else if ((target as any).getLatLng) {
+          const ll = (target as any).getLatLng();
+          registerProgrammaticMove(1200);
+          console.log('[MapaBridge] flyTo al latlng del target', ll);
+          map.flyTo(ll, 16, { duration: 1.2 });
+        }
       }
 
       // highlight temporal
@@ -352,6 +391,8 @@ const MapaBridge = forwardRef<MapaLeafletRef, MapaBridgeProps>(function MapaBrid
       }
       console.log('[MapaBridge] dibujando highlight');
       const highlight = L.geoJSON(featureGeo, {
+        pane: 'resaltado',
+        interactive: false,
         style: {
           fillColor: '#D73216',
           color: '#D73216',
@@ -390,7 +431,7 @@ const MapaBridge = forwardRef<MapaLeafletRef, MapaBridgeProps>(function MapaBrid
         return;
       }
       pendingHighlight.intentos += 1;
-      resaltarFeature(pendingHighlight.capaId, pendingHighlight.featureId);
+      resaltarFeature(pendingHighlight.capaId, pendingHighlight.featureId, undefined, pendingHighlight.centrar);
     }, RESALTAR_INTERVALO);
     return () => clearInterval(interval);
   }, [resaltarFeature]);
@@ -449,6 +490,9 @@ function ManejadorResultadoDestacado({
   useEffect(() => {
     if (!resultado) return;
     console.log('[ManejadorResultadoDestacado] resultado:', resultado.id, resultado.tipo, 'bbox:', resultado.bbox, 'capaId:', resultado.capaId, 'featureId:', resultado.featureId);
+    // El interval de reintentos se guarda para limpiarlo si `resultado`
+    // cambia antes de agotar los intentos (antes quedaban huérfanos).
+    let intervalId: any = null;
 
     // Zoom inmediato al bbox o geometría
     try {
@@ -503,6 +547,8 @@ function ManejadorResultadoDestacado({
 
           const featureGeo = (target as any).feature || resultado.geometry;
           const highlight = L.geoJSON(featureGeo, {
+            pane: 'resaltado',
+            interactive: false,
             style: {
               fillColor: '#D73216',
               color: '#D73216',
@@ -536,10 +582,11 @@ function ManejadorResultadoDestacado({
       // Reintentos progresivos
       if (!intentarResaltar()) {
         let intentos = 0;
-        const interval = setInterval(() => {
+        intervalId = setInterval(() => {
           intentos += 1;
           if (intentarResaltar() || intentos >= 20) {
-            clearInterval(interval);
+            clearInterval(intervalId);
+            intervalId = null;
             if (intentos >= 20) {
               console.warn('[ManejadorResultadoDestacado] abandonado tras 20 intentos');
             }
@@ -547,6 +594,14 @@ function ManejadorResultadoDestacado({
         }, 250);
       }
     }
+
+    // Limpiar el interval si el resultado cambia o el componente se desmonta
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
   }, [resultado, map, capasGeoJSONRef]);
 
   return null;
@@ -1012,6 +1067,32 @@ function CapaEventos({ data, onEditar }: { data?: GeoJSONCollection; onEditar?: 
   return null;
 }
 
+// Colores por partido para pintar casillas según el ganador histórico
+// Coaliciones (C_PT_MORENA, PAN_PRD_MC...) toman el color del primer partido integrante
+const PARTIDO_COLORS_PIN: Record<string, string> = {
+  MORENA: '#b91c1c',
+  PAN: '#2563eb',
+  PRI: '#16a34a',
+  PRD: '#facc15',
+  MC: '#f97316',
+  PVEM: '#65a30d',
+  PT: '#dc2626',
+  NA: '#06b6d4',
+  PES: '#7c3aed',
+  FXM: '#db2777',
+  RSP: '#0ea5e9',
+  CAND_IND: '#9ca3af',
+  OTRO: '#6b7280',
+};
+
+function colorGanadorCasilla(ganador?: string | null): string {
+  if (!ganador) return COLORES_CAPA.casillas;
+  const n = ganador.toUpperCase().replace(/^C_/, '');
+  if (PARTIDO_COLORS_PIN[n]) return PARTIDO_COLORS_PIN[n];
+  const primero = n.split('_')[0].split('-')[0];
+  return PARTIDO_COLORS_PIN[primero] || COLORES_CAPA.casillas;
+}
+
 function CapaCasillas({ data, onEditar }: { data?: GeoJSONCollection; onEditar?: (props: Record<string, any>) => void }) {
   const map = useMap();
   const layerRef = useRef<L.GeoJSON | null>(null);
@@ -1030,7 +1111,7 @@ function CapaCasillas({ data, onEditar }: { data?: GeoJSONCollection; onEditar?:
       pointToLayer: (feature, latlng) => {
         return L.circleMarker(latlng, {
           radius: 7,
-          fillColor: colorCapa,
+          fillColor: colorGanadorCasilla(feature?.properties?.historico?.ganador) || colorCapa,
           color: '#ffffff',
           weight: 2,
           opacity: 1,
@@ -1052,6 +1133,8 @@ function CapaCasillas({ data, onEditar }: { data?: GeoJSONCollection; onEditar?:
         const id = props.id || '';
         const historico = props.historico;
         const historicoCount = props.historico_count || 0;
+        type HistoricoCasilla = { anio?: number; tipo_eleccion?: string; ganador?: string; votos_ganador?: number; total_votos?: number; lista_nominal?: number };
+        const historicoCasilla = (props.historico_casilla || []) as HistoricoCasilla[];
 
         const labelsTipoEleccion: Record<string, string> = {
           ayuntamiento: 'Ayuntamiento',
@@ -1062,12 +1145,26 @@ function CapaCasillas({ data, onEditar }: { data?: GeoJSONCollection; onEditar?:
           presidente_republica: 'Presidente',
         };
 
-        const historicoHtml = historico
+        const filaEleccion = (h: HistoricoCasilla) => `
+          <p class="text-amber-900"><span class="font-medium">${h.anio}:</span> Ganó <strong>${escaparHtml(h.ganador || '')}</strong> con ${(h.votos_ganador || 0).toLocaleString('es-MX')} votos</p>
+          ${h.total_votos ? `<p class="text-amber-800/80 mt-0.5">Total casilla: ${(h.total_votos || 0).toLocaleString('es-MX')} · Lista nominal: ${(h.lista_nominal || 0).toLocaleString('es-MX')}</p>` : ''}
+        `;
+
+        const historicoHtml = historicoCasilla.length
           ? `
             <div class="mt-2 rounded-md bg-amber-50 p-2 text-xs">
               <p class="mb-1 flex items-center gap-1 font-semibold text-amber-800">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                Histórico ${historico.anio}
+                Histórico de esta casilla
+              </p>
+              ${historicoCasilla.map(filaEleccion).join('')}
+            </div>`
+          : historico
+          ? `
+            <div class="mt-2 rounded-md bg-amber-50 p-2 text-xs">
+              <p class="mb-1 flex items-center gap-1 font-semibold text-amber-800">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                Histórico ${historico.anio} (sección)
               </p>
               <p class="text-amber-900"><span class="font-medium">${labelsTipoEleccion[historico.tipo_eleccion] || historico.tipo_eleccion}:</span> Ganó <strong>${escaparHtml(historico.ganador)}</strong> con ${(historico.votos_ganador || 0).toLocaleString('es-MX')} votos</p>
               ${historico.total_votos ? `<p class="text-amber-800/80 mt-0.5">Total casilla: ${(historico.total_votos || 0).toLocaleString('es-MX')} votos · Lista nominal: ${(historico.lista_nominal || 0).toLocaleString('es-MX')}</p>` : ''}
@@ -1355,7 +1452,9 @@ function CapaDibujo({
 
 interface CapaPersonalizadaProps {
   data: any;
-  capa: { id: string; nombre: string; color: string; bloqueada?: boolean; orden?: number; estilos?: any };
+  capa: { id: string; nombre: string; tipo?: string; color: string; bloqueada?: boolean; orden?: number; estilos?: any };
+  anioSecciones?: number;
+  capaFrente?: string | null;
   capasGeoJSONRef: React.RefObject<Map<string, L.GeoJSON>>;
   onFeatureClick?: (capaId: string, featureId: string, props: Record<string, any>, geometry?: any, coords?: { lat: number; lng: number }) => void;
   onSeleccionarCoordenada?: (lat: number, lng: number) => void;
@@ -1473,7 +1572,7 @@ function obtenerCoordenadasFeature(feature: any, layer: any): { lat: number; lng
   return null;
 }
 
-const CapaPersonalizada = memo(function CapaPersonalizada({ data, capa, capasGeoJSONRef, onFeatureClick, onSeleccionarCoordenada, onAccionPunto, onRender }: CapaPersonalizadaProps) {
+const CapaPersonalizada = memo(function CapaPersonalizada({ data, capa, anioSecciones, capaFrente, capasGeoJSONRef, onFeatureClick, onSeleccionarCoordenada, onAccionPunto, onRender }: CapaPersonalizadaProps) {
   const map = useMap();
   const capaRef = useRef<L.GeoJSON | null>(null);
   const onFeatureClickRef = useRef(onFeatureClick);
@@ -1496,7 +1595,11 @@ const CapaPersonalizada = memo(function CapaPersonalizada({ data, capa, capasGeo
     const bloqueada = !!capa.bloqueada;
     const orden = typeof capa.orden === 'number' ? capa.orden : 0;
     const paneName = `capa-${capa.id}`;
-    const zIndex = 500 + orden * 10;
+    // Las capas personalizadas viven entre 500 y 590: SIEMPRE por debajo de
+    // los pines de campaña (puntos-campana 645 / markerPane 600), tooltips (650)
+    // y popups (700). La capa marcada "al frente" sube a 595 pero sigue
+    // debajo de los puntos para que estos sigan siendo clicables.
+    const zIndex = capa.id === capaFrente ? 595 : Math.min(500 + orden * 10, 590);
 
     // Crear/actualizar pane propio para controlar z-index y bloqueo de interacción
     let pane = map.getPane(paneName);
@@ -1516,11 +1619,27 @@ const CapaPersonalizada = memo(function CapaPersonalizada({ data, capa, capasGeo
     };
 
     const estilosCapa = (capa.estilos as Record<string, any>) || {};
+    const esSeccionesIne = capa.tipo === 'secciones_ine';
 
     const baseStyle = (feature: any) => {
       const props = feature?.properties || {};
       const featureId = String(props._feature_id || props.id || props.ID || props.OBJECTID || props.objectid || props.FID || props.fid || props.gid || props.GID);
       const estiloFeature = estilosCapa[featureId] || {};
+
+      // Secciones INE: pintar por partido ganador de la sección en el año seleccionado
+      if (esSeccionesIne) {
+        const res = props.resultados_seccion?.[anioSecciones ?? 2024];
+        const colorGanador = res?.ganador ? colorGanadorCasilla(res.ganador) : null;
+        const color = colorGanador || estiloFeature.color || props._feature_color || capa.color || '#9CA3AF';
+        return {
+          color: '#ffffff',
+          fillColor: color,
+          weight: 1.5,
+          opacity: 0.9,
+          fillOpacity: colorGanador ? 0.35 : 0.25,
+        };
+      }
+
       const color = estiloFeature.color || props._feature_color || capa.color || '#3B82F6';
       const opacidad = props._feature_opacidad != null ? Number(props._feature_opacidad) : (esCapaSindical ? 0.85 : 0.7);
       const fillOpacity = props._feature_opacidad != null ? Number(props._feature_opacidad) * 0.35 : (esCapaSindical ? 0.35 : 0.2);
@@ -1531,6 +1650,51 @@ const CapaPersonalizada = memo(function CapaPersonalizada({ data, capa, capasGeo
         opacity: opacidad,
         fillOpacity,
       };
+    };
+
+    // Popup de sección con los resultados agregados de todas sus casillas por año
+    const popupSeccion = (props: Record<string, any>) => {
+      const resSeccion = (props.resultados_seccion || {}) as Record<string, any>;
+      const anios = Object.keys(resSeccion).sort((a, b) => Number(b) - Number(a));
+      if (!anios.length) return '';
+      const filas = anios
+        .map((anio) => {
+          const r = resSeccion[anio] || {};
+          const votos = (r.votos_ganador || 0).toLocaleString('es-MX');
+          const pct = r.pct_ganador != null ? `${r.pct_ganador}%` : '-';
+          const total = (r.total_votos || 0).toLocaleString('es-MX');
+          const ln = (r.lista_nominal || 0).toLocaleString('es-MX');
+          const part = r.participacion_pct != null ? `${r.participacion_pct}%` : '-';
+          return `
+            <tr>
+              <td class="px-2 py-1 border-b border-secondary-200 font-medium">${anio}</td>
+              <td class="px-2 py-1 border-b border-secondary-200"><span class="inline-block h-3 w-3 rounded-full border border-white align-middle mr-1" style="background:${escaparHtml(colorGanadorCasilla(r.ganador))}"></span><strong>${escaparHtml(r.ganador || 'Sin datos')}</strong></td>
+              <td class="px-2 py-1 border-b border-secondary-200 text-right">${votos}</td>
+              <td class="px-2 py-1 border-b border-secondary-200 text-right">${pct}</td>
+              <td class="px-2 py-1 border-b border-secondary-200 text-right">${total}</td>
+              <td class="px-2 py-1 border-b border-secondary-200 text-right">${part}</td>
+              <td class="px-2 py-1 border-b border-secondary-200 text-right">${ln}</td>
+            </tr>`;
+        })
+        .join('');
+      return `
+        <div class="mt-2 rounded-md bg-amber-50 p-2 text-xs">
+          <p class="mb-1 font-semibold text-amber-800">Resultados de la sección (todas las casillas)</p>
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="text-left text-secondary-600">
+                <th class="px-2 py-1">Año</th>
+                <th class="px-2 py-1">Ganador</th>
+                <th class="px-2 py-1 text-right">Votos</th>
+                <th class="px-2 py-1 text-right">%</th>
+                <th class="px-2 py-1 text-right">Total</th>
+                <th class="px-2 py-1 text-right">Part.</th>
+                <th class="px-2 py-1 text-right">L.N.</th>
+              </tr>
+            </thead>
+            <tbody>${filas}</tbody>
+          </table>
+        </div>`;
     };
 
     const layer = L.geoJSON(data, {
@@ -1547,6 +1711,20 @@ const CapaPersonalizada = memo(function CapaPersonalizada({ data, capa, capasGeo
             if (featureBloqueado) {
               l.setStyle({ opacity: baseStyle(feature).opacity, fillOpacity: baseStyle(feature).fillOpacity });
               return;
+            }
+
+            // Secciones INE: popup con el histórico agregado por año
+            if (esSeccionesIne && props.seccion) {
+              const contenidoSeccion = popupSeccion(props);
+              if (contenidoSeccion) {
+                l.bindPopup(
+                  `<div class="font-sans text-sm min-w-[340px]">
+                    <p class="mb-1 font-bold text-base">Sección ${escaparHtml(String(props.seccion))}</p>
+                    ${contenidoSeccion}
+                  </div>`,
+                  POPUP_OPCIONES,
+                );
+              }
             }
 
             const geometryType = feature?.geometry?.type;
@@ -1625,7 +1803,7 @@ const CapaPersonalizada = memo(function CapaPersonalizada({ data, capa, capasGeo
         capasGeoJSONRef.current?.delete(capa.id);
       }
     };
-  }, [data, capa.id, capa.color, capa.nombre, capa.bloqueada, capa.orden, map, capasGeoJSONRef, onRender]);
+  }, [data, capa.id, capa.color, capa.nombre, capa.tipo, capa.bloqueada, capa.orden, anioSecciones, capaFrente, map, capasGeoJSONRef, onRender]);
 
   return null;
 }, (prev, next) => {
@@ -1645,9 +1823,35 @@ const CapaPersonalizada = memo(function CapaPersonalizada({ data, capa, capasGeo
     prev.capa.nombre === next.capa.nombre &&
     prev.capa.bloqueada === next.capa.bloqueada &&
     prev.capa.orden === next.capa.orden &&
+    prev.capa.estilos === next.capa.estilos &&
+    prev.anioSecciones === next.anioSecciones &&
+    prev.capaFrente === next.capaFrente &&
     equalFeatures(prev.data, next.data)
   );
 });
+
+// Selector de año flotante para pintar secciones INE por partido ganador
+function SelectorAnioSecciones({ anios, anio, onChange }: { anios: number[]; anio: number; onChange: (anio: number) => void }) {
+  return (
+    <div className="pointer-events-auto absolute left-1/2 top-3 z-[1000] -translate-x-1/2">
+      <div className="flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-lg ring-1 ring-secondary-200 backdrop-blur">
+        <span className="px-2 text-[10px] font-semibold uppercase tracking-wide text-secondary-500">Ganador por sección</span>
+        {anios.map((a) => (
+          <button
+            key={a}
+            type="button"
+            onClick={() => onChange(a)}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              a === anio ? 'bg-primary-600 text-white' : 'text-secondary-700 hover:bg-secondary-100'
+            }`}
+          >
+            {a}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function CentradorCapas({
   data,
@@ -1861,6 +2065,8 @@ function CapaSeleccionada({ seleccion }: { seleccion: any }) {
       layerRef.current = null;
     }
     const layer = L.geoJSON(seleccion.geometry, {
+      pane: 'resaltado',
+      interactive: false,
       style: {
         color: '#D73216',
         weight: 3,
@@ -1897,9 +2103,6 @@ function ManejadorClicCapas({ capasGeoJSONRef, onFeatureClick }: ManejadorClicCa
     if (!container) return;
 
     const handler = (e: MouseEvent) => {
-      // No actuar si ya se procesó como clic de feature recientemente
-      if (Date.now() - ultimoClickEnFeature < 50) return;
-
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
@@ -1910,36 +2113,47 @@ function ManejadorClicCapas({ capasGeoJSONRef, onFeatureClick }: ManejadorClicCa
       const pane = target.closest('[class*="leaflet-pane"][class*="capa-"]') as HTMLElement | null;
       if (!pane) return;
 
-      const match = pane.className.match(/capa-([a-zA-Z0-9\-_]+)/);
+      // Leaflet clasea el pane como "leaflet-capa-<id>-pane" — el sufijo -pane
+      // es parte del nombre de la clase, hay que excluirlo de la captura.
+      const match = pane.className.match(/capa-([a-zA-Z0-9\-_]+)-pane/);
       if (!match) return;
       const capaId = match[1];
 
       const geoLayer = capasGeoJSONRef.current?.get(capaId);
       if (!geoLayer) return;
 
-      // Buscar el layer Leaflet cuyo elemento DOM coincida con target
-      let matchedLayer: any = null;
-      (geoLayer as any).eachLayer?.((layer: any) => {
-        if (matchedLayer) return;
-        try {
-          const el = layer.getElement?.() || (layer as any)._path || (layer as any)._icon;
-          if (el === target) matchedLayer = layer;
-        } catch {}
-      });
-      if (!matchedLayer) return;
+      // Este listener corre en FASE DE CAPTURA, es decir ANTES que el handler
+      // nativo del feature. Aplazar un tick: si el feature tiene su propio
+      // handler (no bloqueado), ya habrá registrado el clic en
+      // ultimoClickEnFeature y el respaldo no dispara doble.
+      setTimeout(() => {
+        // No actuar si ya se procesó como clic de feature
+        if (Date.now() - ultimoClickEnFeature < 50) return;
 
-      const feature = matchedLayer.feature;
-      if (!feature) return;
-      const props = feature.properties || {};
-      const featureId = String(
-        props._feature_id || props.id || props.ID || props.OBJECTID || props.objectid || props.FID || props.fid || props.gid || props.GID
-      );
-      const latlng = map.mouseEventToLatLng(e);
-      const coords = { lat: latlng.lat, lng: latlng.lng };
+        // Buscar el layer Leaflet cuyo elemento DOM coincida con target
+        let matchedLayer: any = null;
+        (geoLayer as any).eachLayer?.((layer: any) => {
+          if (matchedLayer) return;
+          try {
+            const el = layer.getElement?.() || (layer as any)._path || (layer as any)._icon;
+            if (el === target) matchedLayer = layer;
+          } catch {}
+        });
+        if (!matchedLayer) return;
 
-      console.log('[ManejadorClicCapas] clic detectado en feature', { capaId, featureId });
-      ultimoClickEnFeature = Date.now();
-      onFeatureClickRef.current?.(capaId, featureId, props, feature.geometry, coords);
+        const feature = matchedLayer.feature;
+        if (!feature) return;
+        const props = feature.properties || {};
+        const featureId = String(
+          props._feature_id || props.id || props.ID || props.OBJECTID || props.objectid || props.FID || props.fid || props.gid || props.GID
+        );
+        const latlng = map.mouseEventToLatLng(e);
+        const coords = { lat: latlng.lat, lng: latlng.lng };
+
+        console.log('[ManejadorClicCapas] respaldo: clic detectado en feature', { capaId, featureId });
+        ultimoClickEnFeature = Date.now();
+        onFeatureClickRef.current?.(capaId, featureId, props, feature.geometry, coords);
+      }, 0);
     };
 
     container.addEventListener('click', handler, { capture: true });

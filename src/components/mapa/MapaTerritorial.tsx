@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo, useCallback, useRef, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, LayoutGrid, Compass, Layers, Map, X, Lock, Pencil } from 'lucide-react';
+import { Search, LayoutGrid, Compass, Layers, Map, X, Lock, Pencil, ArrowUpToLine } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { MapaData, CapaMapa, MapaPrefs, ResultadoGlobal, DetalleTerritorial, GeoJSONCollection, FeatureCapa } from '@/types/mapa';
 import { Lider, Zona } from '@/types';
@@ -200,6 +200,9 @@ export default function MapaTerritorial() {
   const [filtroBuscador, setFiltroBuscador] = useState<string>('todos');
   const [mostrarResumen, setMostrarResumen] = useState(true);
   const [mostrarExplorador, setMostrarExplorador] = useState(false);
+  // Capa personalizada marcada "al frente": sube en el apilado por encima de
+  // las demás capas (siempre debajo de pines y popups). null = ninguna.
+  const [capaFrente, setCapaFrente] = useState<string | null>(null);
   const [mostrarPanelCapas, setMostrarPanelCapas] = useState(false);
   const [elementoExplorador, setElementoExplorador] = useState<{ capaId?: string; capaNombre?: string; color?: string; capa?: CapaMapa } | null>(null);
   const [elementoFicha, setElementoFicha] = useState<ElementoCapa | null>(null);
@@ -373,7 +376,8 @@ export default function MapaTerritorial() {
       if (el.feature?.geometry && mapRef.current?.fitBounds) {
         try { mapRef.current.fitBounds(el.feature.geometry); } catch {}
       }
-      mapRef.current?.resaltarFeature?.(el.capaId, featureId, el.feature?.geometry);
+      // Desde el explorador SÍ se pide centrar (el usuario seleccionó de una lista)
+      mapRef.current?.resaltarFeature?.(el.capaId, featureId, el.feature?.geometry, true);
       if (intentos < 5) {
         setTimeout(() => intentarResaltar(intentos + 1), 350);
       }
@@ -410,7 +414,9 @@ export default function MapaTerritorial() {
       opacidad: props._feature_opacidad != null ? Number(props._feature_opacidad) : 1,
       bloqueado: Boolean(props._feature_bloqueado),
       metadata,
-      properties: props,
+      // capa_id/capa_nombre son imprescindibles: sin ellos el PATCH de edición
+      // iba a /mapas/capas//features/<id> (doble slash) y fallaba con 404.
+      properties: { ...props, capa_id: el.capaId, capa_nombre: el.capaNombre },
       geometry: el.feature?.geometry,
       bbox: el.feature?.geometry ? undefined : undefined,
     });
@@ -420,20 +426,12 @@ export default function MapaTerritorial() {
     console.log('[MapaTerritorial] handleFeatureClick', { capaId, featureId, hasGeometry: !!geometry, geometryType: geometry?.type, mapRef: !!mapRef.current, hasCoords: !!coords });
     abrirFichaDesdeFeature(capaId, featureId, props, geometry, coords);
 
-    // Centrar y resaltar el polígono/elemento seleccionado.
-    // Primero un fitBounds directo como fallback inmediato, luego resaltarFeature intenta
-    // encontrar el layer real para un highlight preciso.
+    // Resaltar el polígono/elemento seleccionado SIN mover el mapa: el usuario
+    // acaba de hacer clic donde estaba trabajando; saltar al bounding box
+    // (como pasaba antes, con doble fitBounds) hacía imposible seguir trabajando.
     setTimeout(() => {
-      if (geometry && mapRef.current?.fitBounds) {
-        try {
-          console.log('[MapaTerritorial] fitBounds directo desde handleFeatureClick');
-          mapRef.current.fitBounds(geometry);
-        } catch (e) {
-          console.warn('[MapaTerritorial] fitBounds directo falló:', e);
-        }
-      }
       console.log('[MapaTerritorial] llamando resaltarFeature', { capaId, featureId, hasGeometry: !!geometry });
-      mapRef.current?.resaltarFeature?.(capaId, featureId, geometry);
+      mapRef.current?.resaltarFeature?.(capaId, featureId, geometry, false);
     }, 150);
 
     const esCapaSindical = /STASE|Sindicales/i.test(
@@ -766,13 +764,23 @@ export default function MapaTerritorial() {
       setActivas(prev => ({ ...prev, votantes: true }));
     }
 
+    // Eventos y líderes también: sin esto, lo recién guardado no aparecía en
+    // el mapa si su capa estaba apagada ("se perdió / no sé en qué capa quedó")
+    if (tipo === 'evento' && !activas.eventos) {
+      setActivas(prev => ({ ...prev, eventos: true }));
+    }
+
+    if (tipo === 'lider' && !activas.lideres) {
+      setActivas(prev => ({ ...prev, lideres: true }));
+    }
+
     // Recargar datos y asegurar que el tipo de apoyo recién creado esté visible
     cargarDatos();
 
     if (lat != null && lng != null) {
       setTimeout(() => mapRef.current?.flyTo(lat, lng, 17), 250);
     }
-  }, [cargarDatos, cerrarModal, activas.apoyos]);
+  }, [cargarDatos, cerrarModal, activas.apoyos, activas.peticiones, activas.votantes, activas.eventos, activas.lideres]);
 
 
   const lideresFiltrados = useMemo(() => {
@@ -961,7 +969,7 @@ export default function MapaTerritorial() {
           <Lock size={14} />
         </button>
       </div>
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-4 gap-1.5">
         <button
           onClick={() => setCapaSubir(capaTerritorioDefault || 'custom')}
           className="flex items-center justify-center gap-1 rounded-md py-1.5 text-[10px] font-medium text-primary-600 transition hover:bg-primary-50"
@@ -987,6 +995,17 @@ export default function MapaTerritorial() {
           title="Buscar polígonos de esta capa"
         >
           <Icon name="buscar" size={12} /> Buscar
+        </button>
+        <button
+          onClick={() => setCapaFrente(prev => (prev === capa.id ? null : capa.id))}
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[10px] font-semibold transition ${
+            capaFrente === capa.id
+              ? 'bg-primary-600 text-white hover:bg-primary-700'
+              : 'text-secondary-600 hover:bg-secondary-100'
+          }`}
+          title={capaFrente === capa.id ? 'Quitar del frente' : 'Traer esta capa al frente (encima de las demás capas)'}
+        >
+          <ArrowUpToLine size={12} /> {capaFrente === capa.id ? 'Al frente' : 'Frente'}
         </button>
       </div>
     </div>
@@ -1707,6 +1726,7 @@ export default function MapaTerritorial() {
           onFeatureClick={handleFeatureClick}
           resultadoDestacado={resultadoDestacado}
           onBoundsChange={handleBoundsChange}
+          capaFrente={capaFrente}
           onLimpiarSeleccion={() => {
             setElementoFicha(null);
             cerrarFicha();

@@ -103,11 +103,12 @@
   z-index: 1;
 }
 
-.leaflet-pane,
-.leaflet-top,
-.leaflet-bottom {
-  z-index: auto !important;
-}
+/* El apilamiento de panes lo controla Leaflet desde JS (z-index por pane):
+ * NO forzar z-index: auto aquí — el !important pisaba los estilos inline y
+ * dejaba TODO el stacking por orden DOM (la última capa activada quedaba encima
+ * de pines y popups, imposible seleccionar lo de abajo). Los controles y el
+ * toolbar de dibujo sí llevan !important porque viven dentro del wrapper z-0
+ * del mapa y deben vencer a los paneles flotantes. */
 
 /* El popup debe permanecer por encima de todo; sin esto no se abre al hacer clic en el mapa */
 .leaflet-popup-pane {

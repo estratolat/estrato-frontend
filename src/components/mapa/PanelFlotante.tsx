@@ -108,13 +108,10 @@ export default function PanelFlotante({
 
   return (
     <>
-      {/* Overlay en escritorio: cierra al hacer clic fuera */}
-      {abierto && !arrastrado && (
-        <div
-          className="fixed inset-0 z-[700] bg-secondary-900/20 backdrop-blur-sm hidden lg:block"
-          onClick={onCerrar}
-        />
-      )}
+      {/* NOTA: no hay overlay fixed inset-0. Antes existía uno "cierra al hacer
+       * clic fuera" que cubría TODO el mapa: con el panel de capas abierto era
+       * imposible hacer clic o arrastrar el mapa. El panel se cierra con la X,
+       * con Esc o al terminar la acción. */}
 
       {/* Drawer lateral en escritorio */}
       <div

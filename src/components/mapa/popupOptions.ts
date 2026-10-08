@@ -17,4 +17,9 @@ export const POPUP_OPCIONES: PopupOptions = {
   maxHeight: 300,
   autoPan: true,
   autoPanPadding: [24, 24],
+  // Reservar el espacio de los paneles flotantes para que el popup, al
+  // reencuadrar, nunca quede tapado por el Resumen/Buscador (arriba, w-80 ≈ 320px)
+  // ni por la barra de acciones inferior (FAB).
+  autoPanPaddingTopLeft: [340, 90],
+  autoPanPaddingBottomRight: [60, 100],
 };

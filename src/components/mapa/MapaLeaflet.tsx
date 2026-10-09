@@ -768,19 +768,228 @@ function ControlRecargar({ onRecargar }: { onRecargar: () => void }) {
   return null;
 }
 
-function CapaVotantes({ data }: { data: any }) {
-  return null;
-}
-
-function CapaRecorridos({ data }: { data: any }) {
-  return null;
-}
-
+// Capa de apoyos entregados (puntos ámbar). Antes era un stub `return null`:
+// el backend ya mandaba el geojson pero nunca se pintaba — guardabas un apoyo
+// y no aparecía en el mapa.
 function CapaApoyos({ data, filtros }: { data: any; filtros?: Record<string, boolean> }) {
+  const map = useMap();
+  const layerRef = useRef<L.GeoJSON | null>(null);
+
+  useEffect(() => {
+    if (layerRef.current) {
+      try { layerRef.current.removeFrom(map); } catch {}
+      layerRef.current = null;
+    }
+    if (!data?.features?.length) return;
+
+    // filtrosApoyos: { tipo_apoyo: bool } — ocultar solo los tipos
+    // explícitamente desactivados en el panel de capas
+    const hayFiltros = filtros && Object.keys(filtros).length > 0;
+    const filtrados = hayFiltros
+      ? data.features.filter((f: any) => {
+          const tipo = String(f?.properties?.tipo_apoyo || '');
+          return filtros![tipo] !== false;
+        })
+      : data.features;
+    if (!filtrados.length) return;
+
+    const layer = L.geoJSON({ type: 'FeatureCollection', features: filtrados } as any, {
+      pane: 'puntos-campana',
+      pointToLayer: (_f, latlng) =>
+        L.circleMarker(latlng, {
+          radius: 6,
+          fillColor: COLORES_CAPA.apoyos,
+          color: '#ffffff',
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.9,
+          pane: 'puntos-campana',
+        }),
+      onEachFeature: (feature, l) => {
+        const p = feature?.properties || {};
+        l.bindPopup(`
+          <div class="min-w-[190px] font-sans">
+            <p class="text-sm font-bold text-secondary-900">${escaparHtml(p.tipo_apoyo || 'Apoyo')}</p>
+            <p class="text-[10px] uppercase tracking-wide text-secondary-500 mb-2">Apoyo entregado${p.cantidad ? ` • ${escaparHtml(String(p.cantidad))}` : ''}</p>
+            <div class="text-xs text-secondary-700">
+              ${p.votante_nombre ? `<p><span class="font-semibold">Votante:</span> ${escaparHtml(p.votante_nombre)}</p>` : ''}
+              ${p.fecha_entrega ? `<p><span class="font-semibold">Fecha:</span> ${escaparHtml(format(new Date(p.fecha_entrega), "d 'de' MMMM yyyy", { locale: es }))}</p>` : ''}
+              ${p.entregado_por ? `<p><span class="font-semibold">Entregó:</span> ${escaparHtml(p.entregado_por)}</p>` : ''}
+              ${p.seccion_electoral ? `<p><span class="font-semibold">Sección:</span> ${escaparHtml(String(p.seccion_electoral))}</p>` : ''}
+              ${p.verificado ? '<p class="mt-1 font-semibold text-emerald-600">✓ Verificado</p>' : ''}
+              ${p.observaciones ? `<p class="mt-1 text-secondary-500">${escaparHtml(p.observaciones)}</p>` : ''}
+            </div>
+          </div>
+        `, POPUP_OPCIONES);
+      },
+    });
+
+    layer.addTo(map);
+    layerRef.current = layer;
+    return () => {
+      try { layer.removeFrom(map); } catch {}
+    };
+  }, [map, data, filtros]);
+
   return null;
 }
 
+// Capa de peticiones ciudadanas (puntos azul cielo). Antes era un stub.
 function CapaPeticiones({ data }: { data: any }) {
+  const map = useMap();
+  const layerRef = useRef<L.GeoJSON | null>(null);
+
+  useEffect(() => {
+    if (layerRef.current) {
+      try { layerRef.current.removeFrom(map); } catch {}
+      layerRef.current = null;
+    }
+    if (!data?.features?.length) return;
+
+    const colorPorEstatus: Record<string, string> = {
+      pendiente: '#F59E0B',
+      en_proceso: '#3B82F6',
+      atendida: '#10B981',
+      rechazada: '#EF4444',
+    };
+
+    const layer = L.geoJSON(data, {
+      pane: 'puntos-campana',
+      pointToLayer: (feature, latlng) => {
+        const estatus = String(feature?.properties?.estatus || '');
+        return L.circleMarker(latlng, {
+          radius: 6,
+          fillColor: COLORES_CAPA.peticiones,
+          color: colorPorEstatus[estatus] || '#ffffff',
+          weight: estatus && colorPorEstatus[estatus] ? 3 : 2,
+          opacity: 1,
+          fillOpacity: 0.9,
+          pane: 'puntos-campana',
+        });
+      },
+      onEachFeature: (feature, l) => {
+        const p = feature?.properties || {};
+        l.bindPopup(`
+          <div class="min-w-[210px] font-sans">
+            <p class="text-sm font-bold text-secondary-900">${escaparHtml(p.titulo || p.tipo || 'Petición')}</p>
+            <p class="text-[10px] uppercase tracking-wide text-secondary-500 mb-2">${escaparHtml(p.estatus || '')}${p.prioridad ? ` • Prioridad ${escaparHtml(p.prioridad)}` : ''}${p.folio ? ` • Folio ${escaparHtml(p.folio)}` : ''}</p>
+            ${p.descripcion ? `<p class="mb-2 text-xs text-secondary-700">${escaparHtml(p.descripcion)}</p>` : ''}
+            <div class="text-xs text-secondary-700">
+              ${p.votante_nombre ? `<p><span class="font-semibold">Ciudadano:</span> ${escaparHtml(p.votante_nombre)}</p>` : ''}
+              ${p.creador_nombre ? `<p><span class="font-semibold">Registró:</span> ${escaparHtml(p.creador_nombre)}</p>` : ''}
+              ${p.categoria ? `<p><span class="font-semibold">Categoría:</span> ${escaparHtml(p.categoria)}</p>` : ''}
+            </div>
+          </div>
+        `, POPUP_OPCIONES);
+      },
+    });
+
+    layer.addTo(map);
+    layerRef.current = layer;
+    return () => {
+      try { layer.removeFrom(map); } catch {}
+    };
+  }, [map, data]);
+
+  return null;
+}
+
+// Capa de votantes / simpatizantes (puntos rojos). Antes era un stub.
+function CapaVotantes({ data }: { data: any }) {
+  const map = useMap();
+  const layerRef = useRef<L.GeoJSON | null>(null);
+
+  useEffect(() => {
+    if (layerRef.current) {
+      try { layerRef.current.removeFrom(map); } catch {}
+      layerRef.current = null;
+    }
+    if (!data?.features?.length) return;
+
+    const layer = L.geoJSON(data, {
+      pane: 'puntos-campana',
+      pointToLayer: (_f, latlng) =>
+        L.circleMarker(latlng, {
+          radius: 5,
+          fillColor: COLORES_CAPA.votantes,
+          color: '#ffffff',
+          weight: 1.5,
+          opacity: 1,
+          fillOpacity: 0.85,
+          pane: 'puntos-campana',
+        }),
+      onEachFeature: (feature, l) => {
+        const p = feature?.properties || {};
+        l.bindPopup(`
+          <div class="min-w-[190px] font-sans">
+            <p class="text-sm font-bold text-secondary-900">${escaparHtml(p.nombre || 'Votante')}</p>
+            ${p.es_lider ? '<p class="text-[10px] font-semibold uppercase tracking-wide text-primary-600 mb-1">Líder</p>' : '<p class="text-[10px] uppercase tracking-wide text-secondary-500 mb-1">Votante</p>'}
+            <div class="text-xs text-secondary-700">
+              ${p.telefono ? `<p><span class="font-semibold">Tel:</span> ${escaparHtml(p.telefono)}</p>` : ''}
+              ${p.colonia ? `<p><span class="font-semibold">Colonia:</span> ${escaparHtml(p.colonia)}</p>` : ''}
+              ${p.seccion_electoral ? `<p><span class="font-semibold">Sección:</span> ${escaparHtml(String(p.seccion_electoral))}</p>` : ''}
+              ${p.nivel_apoyo ? `<p><span class="font-semibold">Nivel de apoyo:</span> ${escaparHtml(String(p.nivel_apoyo))}</p>` : ''}
+            </div>
+          </div>
+        `, POPUP_OPCIONES);
+      },
+    });
+
+    layer.addTo(map);
+    layerRef.current = layer;
+    return () => {
+      try { layer.removeFrom(map); } catch {}
+    };
+  }, [map, data]);
+
+  return null;
+}
+
+// Capa de recorridos de brigada (líneas slate con puntos de inicio/fin).
+// Antes era un stub.
+function CapaRecorridos({ data }: { data: any }) {
+  const map = useMap();
+  const layerRef = useRef<L.LayerGroup | null>(null);
+
+  useEffect(() => {
+    if (layerRef.current) {
+      try { layerRef.current.removeFrom(map); } catch {}
+      layerRef.current = null;
+    }
+    if (!data?.features?.length) return;
+
+    const group = L.layerGroup();
+    data.features.forEach((f: any) => {
+      const coords = f?.geometry?.coordinates;
+      if (!Array.isArray(coords) || coords.length < 2) return;
+      const p = f.properties || {};
+      const line = L.polyline(coords as L.LatLngExpression[], {
+        color: COLORES_CAPA.recorridos,
+        weight: 4,
+        opacity: 0.75,
+        pane: 'puntos-campana',
+      });
+      line.bindPopup(`
+        <div class="min-w-[190px] font-sans">
+          <p class="text-sm font-bold text-secondary-900">Recorrido${p.usuario_nombre ? ` — ${escaparHtml(p.usuario_nombre)}` : ''}</p>
+          <div class="text-xs text-secondary-700">
+            ${p.fecha ? `<p><span class="font-semibold">Fecha:</span> ${escaparHtml(format(new Date(p.fecha), "d 'de' MMMM yyyy", { locale: es }))}</p>` : ''}
+            ${p.distancia_km ? `<p><span class="font-semibold">Distancia:</span> ${escaparHtml(String(p.distancia_km))} km</p>` : ''}
+            ${p.duracion_min ? `<p><span class="font-semibold">Duración:</span> ${escaparHtml(String(p.duracion_min))} min</p>` : ''}
+            ${Array.isArray(p.secciones) && p.secciones.length ? `<p><span class="font-semibold">Secciones:</span> ${escaparHtml(p.secciones.join(', '))}</p>` : ''}
+          </div>
+        </div>
+      `, POPUP_OPCIONES);
+      group.addLayer(line);
+    });
+
+    group.addTo(map);
+    layerRef.current = group;
+    return () => {
+      try { group.removeFrom(map); } catch {}
+    };
+  }, [map, data]);
+
   return null;
 }
 

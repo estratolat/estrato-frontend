@@ -1833,6 +1833,32 @@ export default function MapaTerritorial() {
         </div>
       )}
 
+      {/* Contexto de capa al frente — feedback de en qué capa se está trabajando.
+       * Al activar "Frente" en una capa, sus polígonos quedan encima de las demás:
+       * los clics y ediciones caen en ella. Sin este chip no había forma de saberlo. */}
+      {capaFrente && (() => {
+        const capaCtx = capasPersonalizadas.find(c => c.id === capaFrente);
+        if (!capaCtx) return null;
+        return (
+          <div className="absolute left-1/2 top-4 z-[650] flex max-w-[70vw] -translate-x-1/2 items-center gap-2 rounded-full border border-primary-200 bg-white px-3 py-1.5 shadow-lg">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: capaCtx.color || '#d73216' }}
+            />
+            <span className="truncate text-xs font-medium text-secondary-700">
+              Trabajando en <span className="font-bold text-secondary-900">{capaCtx.nombre}</span>
+            </span>
+            <button
+              onClick={() => setCapaFrente(null)}
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-secondary-400 transition hover:bg-secondary-100 hover:text-secondary-600"
+              title="Dejar de trabajar en esta capa (volver al apilado normal)"
+            >
+              <X size={12} />
+            </button>
+          </div>
+        );
+      })()}
+
       {/* Leyenda opcional */}
       {mostrarLeyenda && (
         <div className="pointer-events-none absolute bottom-24 right-4 z-[500] max-w-xs">

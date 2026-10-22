@@ -4,7 +4,7 @@ import { getPublicaciones, toCard } from '@/lib/blog-public';
 
 // El index se genera estático y se regenera cada hora: las 4 entradas del blog
 // rotan con cada regeneración sin golpear el backend en cada visita.
-export const revalidate = 3600;
+export const revalidate = 86400; // 24h — antes 3600, consumía escrituras ISR
 
 export default async function Page() {
   const publicaciones = await getPublicaciones();

@@ -26,7 +26,7 @@ async function getPublicacion(slug: string): Promise<Publicacion | null> {
   try {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.estrato.lat';
     const res = await fetch(`${apiUrl}/blog/posts/${slug}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 86400 }, // 24h: el blog se actualiza a mano, evita escrituras ISR
     });
     if (!res.ok) return null;
     return await res.json();

@@ -34,7 +34,7 @@ export async function getPublicaciones(categoria?: string): Promise<PublicacionR
   try {
     const query = categoria ? `?categoria=${encodeURIComponent(categoria)}` : '';
     const res = await fetch(`${apiUrl}/blog/posts${query}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 86400 }, // 24h: el blog se actualiza a mano, evita escrituras ISR
     });
     if (!res.ok) return [];
     return await res.json();
@@ -46,7 +46,7 @@ export async function getPublicaciones(categoria?: string): Promise<PublicacionR
 export async function getCategorias(): Promise<CategoriaBlog[]> {
   try {
     const res = await fetch(`${apiUrl}/blog/categorias`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 86400 }, // 24h: el blog se actualiza a mano, evita escrituras ISR
     });
     if (!res.ok) return [];
     return await res.json();
@@ -58,7 +58,7 @@ export async function getCategorias(): Promise<CategoriaBlog[]> {
 export async function getCategoriaBySlug(slug: string): Promise<CategoriaBlog | null> {
   try {
     const res = await fetch(`${apiUrl}/blog/categorias`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 86400 }, // 24h: el blog se actualiza a mano, evita escrituras ISR
     });
     if (!res.ok) return null;
     const categorias: CategoriaBlog[] = await res.json();

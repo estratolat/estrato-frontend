@@ -26,7 +26,7 @@ interface LandingPageProps {
 async function getTenantData(slug: string) {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
   const res = await fetch(`${apiUrl}/tenants/${slug}/landing`, {
-    next: { revalidate: 60 },
+    next: { revalidate: 86400 }, // 24h: el blog se actualiza a mano, evita escrituras ISR
   });
   if (!res.ok) return null;
   return res.json();

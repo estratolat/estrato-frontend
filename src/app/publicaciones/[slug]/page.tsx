@@ -44,9 +44,11 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     return { title: 'Publicación no encontrada | ESTRATO' };
   }
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.estrato.lat';
-  // WhatsApp/Facebook no aceptan data URIs base64 en og:image: se usa el
-  // endpoint del backend que sirve la portada como imagen con URL real.
-  const imagenUrl = `${apiUrl}/blog/posts/${params.slug}/imagen`;
+  // WhatsApp/Facebook no aceptan data URIs base64 en og:image y el preload de la portada
+  // inline (>400KB) sepultaba los og: tags al fondo del <head>, rompiendo la
+  // vista previa. La URL termina en .jpg porque el pipeline de WhatsApp
+  // rechaza imágenes desde URLs sin extensión (Facebook sí las acepta).
+  const imagenUrl = `${apiUrl}/blog/posts/${params.slug}/imagen.jpg`;
   const descripcion =
     pub.subtitulo || 'Publicación de ESTRATO — Agencia de Comunicación Política e Inteligencia Electoral';
   return {

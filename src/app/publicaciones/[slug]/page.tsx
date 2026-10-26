@@ -197,9 +197,17 @@ export default async function PublicacionPage({ params }: { params: { slug: stri
           <VistaTracker slug={pub.slug} />
 
           {/* Cuerpo del artículo */}
+          {/* El editor a veces inserta color negro inline (rgb(0,0,0)) al escribir o
+              pegar texto: invisible sobre el fondo oscuro. Se neutraliza para que
+              el cuerpo siga los estilos blancos del artículo; otros colores se respetan. */}
           <div
             className="prose prose-invert prose-lg mt-10 max-w-none prose-headings:text-white prose-p:text-white/80 prose-a:text-[#d73216] prose-a:no-underline hover:prose-a:underline prose-strong:text-white prose-ul:text-white/80 prose-ol:text-white/80 prose-li:text-white/80 prose-img:rounded-xl prose-img:border prose-img:border-white/10"
-            dangerouslySetInnerHTML={{ __html: pub.contenido }}
+            dangerouslySetInnerHTML={{
+              __html: pub.contenido.replace(
+                /color:\s*(?:rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)|#000(?:000)?|black)/gi,
+                'color: inherit',
+              ),
+            }}
           />
 
           {/* Compartir al terminar la lectura */}

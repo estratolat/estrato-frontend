@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   images: {
-    domains: ['cdn.estrato.lat', 'localhost'],
+    domains: ['cdn.estrato.lat', 'api.estrato.lat', 'localhost'],
   },
   // Rewrites para API (útil en desarrollo local; en Vercel usamos CORS directo)
   async rewrites() {

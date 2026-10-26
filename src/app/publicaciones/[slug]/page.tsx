@@ -5,6 +5,7 @@ import { es } from 'date-fns/locale';
 import { Metadata } from 'next';
 import NavbarPublico from '@/components/navbar-publico';
 import VistaTracker from '@/components/blog/VistaTracker';
+import CompartirPublicacion from '@/components/blog/CompartirPublicacion';
 
 interface Publicacion {
   id: string;
@@ -60,7 +61,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       url: `${SITE_URL}/publicaciones/${params.slug}`,
       siteName: 'ESTRATO',
       ...(pub.autor ? { authors: [pub.autor.nombre] } : {}),
-      images: [{ url: imagenUrl, width: 1200, height: 630, alt: pub.titulo }],
+      // Sin width/height declarados: el JPEG real lo genera sharp (dimensiones
+      // variables) y anunciar 1200x630 fijos confundía a los scrapers.
+      images: [{ url: imagenUrl, type: 'image/jpeg', alt: pub.titulo }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -93,7 +96,14 @@ export default async function PublicacionPage({ params }: { params: { slug: stri
     ? format(new Date(pub.fecha_publicacion), "d 'de' MMMM, yyyy", { locale: es })
     : format(new Date(pub.created_at), "d 'de' MMMM, yyyy", { locale: es });
 
-  return (
+      // WhatsApp no acepta data URIs base64 en og:image y el preload de la portada
+      // inline (>400KB) sepultaba los og: tags al fondo del <head>, rompiendo la
+      // vista previa: la portada se sirve SIEMPRE por el endpoint optimizado del
+      // backend (JPEG <300KB, la liga que también usa og:image).
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.estrato.lat';
+      const portadaUrl = `${apiUrl}/blog/posts/${pub.slug}/imagen`;
+
+      return (
     <main className="min-h-screen bg-[#16171e]">
       {/* Navbar */}
       <NavbarPublico />
@@ -104,7 +114,7 @@ export default async function PublicacionPage({ params }: { params: { slug: stri
         {pub.imagen_portada && (
           <div className="relative aspect-[21/9] w-full overflow-hidden bg-[#0f1015] md:aspect-[21/8]">
             <Image
-              src={pub.imagen_portada}
+              src={portadaUrl}
               alt={pub.titulo}
               fill
               className="object-cover"
@@ -189,6 +199,9 @@ export default async function PublicacionPage({ params }: { params: { slug: stri
             className="prose prose-invert prose-lg mt-10 max-w-none prose-headings:text-white prose-p:text-white/80 prose-a:text-[#d73216] prose-a:no-underline hover:prose-a:underline prose-strong:text-white prose-ul:text-white/80 prose-ol:text-white/80 prose-li:text-white/80 prose-img:rounded-xl prose-img:border prose-img:border-white/10"
             dangerouslySetInnerHTML={{ __html: pub.contenido }}
           />
+
+          {/* Compartir al terminar la lectura */}
+          <CompartirPublicacion titulo={pub.titulo} url={`${SITE_URL}/publicaciones/${pub.slug}`} />
         </div>
       </article>
 

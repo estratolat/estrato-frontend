@@ -10,6 +10,7 @@ interface TeamMember {
   flags: { code: string; label: string; emoji: string }[];
   tarjetaDigital?: string;
   tarjetaDigitalLabel?: string;
+  sitio?: string;
 }
 
 const TEAM: TeamMember[] = [
@@ -27,6 +28,7 @@ Autor del libro Guerra de Mensajes y estratega detrás del enfoque comunicaciona
     flags: [{ code: 'MX', label: 'México', emoji: '🇲🇽' }],
     tarjetaDigital: 'https://toke.mx/gabo',
     tarjetaDigitalLabel: 'Ver tarjeta digital',
+    sitio: 'https://gabrielibarra.lat',
   },
   {
     name: 'Alejandra Sierra López',
@@ -150,16 +152,30 @@ export default function NosotrosPage() {
                   {member.bio}
                 </p>
 
-                {member.tarjetaDigital && (
-                  <a
-                    href={member.tarjetaDigital}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#d73216] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#b82412]"
-                  >
-                    {member.tarjetaDigitalLabel || 'Ver tarjeta digital'}
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                  </a>
+                {(member.tarjetaDigital || member.sitio) && (
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:justify-start">
+                    {member.tarjetaDigital && (
+                      <a
+                        href={member.tarjetaDigital}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#d73216] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#b82412]"
+                      >
+                        {member.tarjetaDigitalLabel || 'Ver tarjeta digital'}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                      </a>
+                    )}
+                    {member.sitio && (
+                      <a
+                        href={member.sitio}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm font-semibold text-white/60 underline decoration-white/25 underline-offset-4 transition hover:text-white"
+                      >
+                        Gabriel Ibarra · sitio personal
+                      </a>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

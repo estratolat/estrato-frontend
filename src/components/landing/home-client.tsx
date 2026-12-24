@@ -169,11 +169,11 @@ export default function HomeClient({ publicaciones }: { publicaciones: Publicaci
       {/* Hero */}
       <section
         id="producto"
-        className="relative flex min-h-screen items-end overflow-hidden px-6 pb-16 pt-16 lg:px-12"
+        className="relative flex min-h-[78svh] items-center overflow-hidden px-6 pb-16 pt-24 lg:px-12"
       >
         <HeroBackground />
 
-        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-end gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 lg:grid-cols-2 lg:items-end lg:gap-16">
           {/* Texto alineado a la izquierda */}
           <div className="flex flex-col items-start text-left">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-4 py-1.5 text-xs font-medium uppercase tracking-wider text-white/80 backdrop-blur-sm">
@@ -181,7 +181,7 @@ export default function HomeClient({ publicaciones }: { publicaciones: Publicaci
               Agencia de Comunicación Política + Inteligencia Electoral
             </div>
 
-            <h1 className="max-w-2xl bg-gradient-to-b from-white via-white to-white/65 bg-clip-text text-4xl font-black leading-[1.05] text-transparent drop-shadow-[0_10px_32px_rgba(0,0,0,0.6)] sm:text-5xl md:text-6xl">
+            <h1 className="max-w-[44rem] bg-gradient-to-b from-white via-white to-white/65 bg-clip-text text-4xl font-black leading-[1.04] text-balance text-transparent drop-shadow-[0_10px_32px_rgba(0,0,0,0.6)] sm:text-5xl md:text-6xl">
               Inteligencia electoral y comunicación política para campañas que ganan
             </h1>
 
